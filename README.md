@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/korvena/.github/main/profile/korvena-logo.png" alt="Korvena" width="280"></p>
+
 # Korvena Edge
 
 **Give a machine a small AI brain that runs on the machine, offline, and cannot break your rules.**
