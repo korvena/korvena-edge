@@ -5,6 +5,7 @@ rules against live status, rate limits). `confirm` calls wait for a person.
 Emergency phrases and the stop button skip the model entirely. Pause phrases call the
 pause function directly too, but through the normal safety checks.
 """
+import ast
 import itertools
 import json
 import math
@@ -143,34 +144,64 @@ def make_llm(url, model, num_ctx=4096, api=None):
 
 
 def text_calls(content, names):
-    """Some models write calls as JSON text instead of native tool calls."""
-    t = content.strip().strip("`")
-    if t.startswith("json"):
-        t = t[4:]
-    starts = [k for k in (t.find("["), t.find("{")) if k >= 0]
-    if not starts:
-        return []
+    """Calls some models write as text instead of native tool calls. Each one found still goes through the
+    same checks as a native call. Understood forms, anywhere in the reply (prose around them is ignored):
+      {"name": f, "arguments": {...}}  (also "parameters"; one object, a list, or several in a row)
+      the tool schema echoed back with its arguments: {"function": {...}, "arguments": {...}}, or followed by
+        a plain {...} of arguments (Phi-4 Mini)
+      f(key=value, ...) or f() on a line of its own
+    Only names of this device's functions count; a stray or extra bracket does not stop the rest."""
+    t = content or ""
     dec = json.JSONDecoder()
-    try:
-        obj, end = dec.raw_decode(t[min(starts):])
-    except ValueError:
-        return []
-    rest = t[min(starts) + end:].lstrip(" ,\n")
-    out = []
-    for it in obj if isinstance(obj, list) else [obj]:
-        if not isinstance(it, dict):
+    found = []                                   # (dict, end offset) for every JSON object in the text
+    i = t.find("{")
+    while i >= 0:
+        try:
+            obj, n = dec.raw_decode(t, i)
+        except ValueError:
+            i = t.find("{", i + 1)
             continue
-        if isinstance(it.get("function"), dict):  # schema echoed back, arguments follow it (Phi-4 Mini)
-            name, args = it["function"].get("name"), it["function"].get("arguments")
-            if args is None and rest.startswith("{"):
-                try:
-                    args, _ = dec.raw_decode(rest)
-                except ValueError:
-                    args = {}
-        else:
-            name, args = it.get("name"), it.get("arguments", it.get("parameters", {}))
-        if name in names:
+        if isinstance(obj, dict):
+            found.append((obj, n))
+        i = t.find("{", n)
+    out, k = [], 0
+    while k < len(found):
+        it, end = found[k]
+        fn = it.get("function") if isinstance(it.get("function"), dict) else None
+        name = (fn or it).get("name")
+        args = it.get("arguments", it.get("parameters") if fn is None else None)
+        schema_like = lambda p: isinstance(p, dict) and ("properties" in p or p.get("type") == "object")  # noqa: E731
+        if fn is not None and args is None:
+            args = fn.get("arguments")
+            p = fn.get("parameters")
+            if args is None and isinstance(p, dict) and p and not schema_like(p):
+                args = p                         # values written where the schema goes
+        if fn is not None and args is None and k + 1 < len(found):
+            nxt = found[k + 1][0]
+            if t[end:t.find("{", end)].strip(" ,\n\t]") == "" and "name" not in nxt and "function" not in nxt:
+                args, k = nxt, k + 1             # schema, then its arguments as the next object
+        if schema_like(args):                    # a flat schema echo ("parameters" is the schema)
+            fn, args = {"parameters": args}, None
+        if fn is not None and args is None:      # the schema alone: a call only if it needs no arguments
+            p = fn.get("parameters") or {}
+            if not (p.get("required") if isinstance(p, dict) else None):
+                args = {}
+        if name in names and args is not None:
             out.append({"function": {"name": name, "arguments": args if isinstance(args, dict) else {}}})
+        k += 1
+    if out:
+        return out
+    for m in re.finditer(r"(?m)^[ \t`]*([A-Za-z_]\w*)\(([^()\n]*)\)[ \t`;.]*$", t):
+        if m.group(1) not in names:
+            continue
+        try:
+            call = ast.parse(f"f({m.group(2)})", mode="eval").body
+            if call.args:                        # positional values: we cannot tell which parameter they are
+                continue
+            args = {kw.arg: ast.literal_eval(kw.value) for kw in call.keywords if kw.arg}
+        except (SyntaxError, ValueError):
+            continue
+        out.append({"function": {"name": m.group(1), "arguments": args}})
     return out
 
 

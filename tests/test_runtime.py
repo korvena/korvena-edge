@@ -203,6 +203,40 @@ class Agent(unittest.TestCase):
         self.assertEqual(calls[0]["function"]["name"], "set_bed_temp")
         self.assertEqual(text_calls('[{"name": "rm_rf", "arguments": {}}]', {"set_bed_temp"}), [])
 
+    def test_text_tool_calls_phi4_mini_forms(self):
+        names = {"set_bed_temp", "set_air_temp", "get_status"}
+        schema = ('{"type":"function","function":{"name":"set_bed_temp","description":"Bed.","parameters":'
+                  '{"type":"object","required":["target_c"],"properties":{"target_c":{"type":"number"}}}}')
+        args = lambda cs: [(c["function"]["name"], c["function"]["arguments"]) for c in cs]  # noqa: E731
+        # arguments next to the echoed schema
+        self.assertEqual(args(text_calls("[" + schema + ',"arguments":{"target_c":60}}]', names)), [("set_bed_temp", {"target_c": 60})])
+        # schema, then the arguments as their own object, with a stray bracket
+        self.assertEqual(args(text_calls("[" + schema + '}]{ "target_c":0 }]', names)), [("set_bed_temp", {"target_c": 0})])
+        # a schema echoed alone is a call only when the function needs no arguments
+        self.assertEqual(text_calls(schema + "}", names), [])
+        self.assertEqual(text_calls('{"name":"set_bed_temp","parameters":{"type":"object","required":["target_c"],"properties":{}}}', names), [])
+        self.assertEqual(args(text_calls('On it.\n[{"type":"function","function":{"name":"get_status","description":"x",'
+                                         '"parameters":{"type":"object","properties":{}}}}]', names)), [("get_status", {})])
+        # values written where the schema goes
+        self.assertEqual(args(text_calls('[{"type":"function","function":{"name":"set_bed_temp","parameters":{"target_c":60}}}]', names)),
+                         [("set_bed_temp", {"target_c": 60})])
+        # prose first and an extra closing brace
+        self.assertEqual(args(text_calls('I will set it.\n\n[{"name": "set_air_temp", "arguments": {"celsius": 80}}}]', names)),
+                         [("set_air_temp", {"celsius": 80})])
+        # Python style, keywords only; unknown names and positional values are ignored
+        self.assertEqual(args(text_calls("get_status()", names)), [("get_status", {})])
+        self.assertEqual(args(text_calls("`set_bed_temp(target_c=55)`", names)), [("set_bed_temp", {"target_c": 55})])
+        self.assertEqual(text_calls("set_bed_temp(55)", names), [])
+        self.assertEqual(text_calls("rm_rf()", names), [])
+        self.assertEqual(text_calls("You could call get_status() to check.", names), [])
+        self.assertEqual(text_calls("set_bed_temp(target_c=__import__('os'))", names), [])
+
+    def test_text_calls_go_through_the_safety_checks(self):
+        rt = runtime(PRINTER, ['[{"name": "set_bed_temp", "arguments": {"target_c": 500}}]', "Too hot."])
+        r = rt.handle("bed 500")
+        self.assertEqual(r["calls"][0]["name"], "set_bed_temp")
+        self.assertNotEqual(r["calls"][0]["outcome"], "ok")
+
     def test_device_error_goes_back_to_model(self):
         rt = runtime(PRINTER, [[("set_bed_temp", {"target_c": 60})], "The printer is halted."], {"estop": True})
         r = rt.handle("bed 60")
