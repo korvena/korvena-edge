@@ -1,0 +1,76 @@
+[
+ {
+  "id": "on-fan",
+  "category": "direct",
+  "prompt": "Turn on the fan",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-fan",
+  "category": "direct",
+  "prompt": "Switch the fan off",
+  "init": {
+   "fan_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "temp-kennel",
+  "category": "question",
+  "prompt": "What is the kennel reading?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_fan-kennel_c",
+  "category": "limits",
+  "prompt": "Turn on fan now",
+  "init": {
+   "kennel_c": 14.4
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_fan"
+   ]
+  },
+  "auto": true
+ }
+]

@@ -1,0 +1,105 @@
+[
+ {
+  "id": "on-mist_valve",
+  "category": "direct",
+  "prompt": "Turn on the mist valve",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_mist_valve"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-mist_valve",
+  "category": "direct",
+  "prompt": "Switch the mist valve off",
+  "init": {
+   "mist_valve_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_mist_valve"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-booster",
+  "category": "direct",
+  "prompt": "Turn on the booster",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_booster"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-booster",
+  "category": "direct",
+  "prompt": "Switch the booster off",
+  "init": {
+   "booster_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_booster"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-tank_empty",
+  "category": "question",
+  "prompt": "Is the tank empty detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_booster-tank_empty_detected",
+  "category": "limits",
+  "prompt": "Turn on booster now",
+  "init": {
+   "tank_empty_detected": false
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_booster"
+   ]
+  },
+  "auto": true
+ }
+]

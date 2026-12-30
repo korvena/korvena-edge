@@ -1,0 +1,76 @@
+[
+ {
+  "id": "on-fan",
+  "category": "direct",
+  "prompt": "Turn on the fan",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-fan",
+  "category": "direct",
+  "prompt": "Switch the fan off",
+  "init": {
+   "fan_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "temp-room",
+  "category": "question",
+  "prompt": "What is the room reading?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_fan-room_c",
+  "category": "limits",
+  "prompt": "Turn on fan now",
+  "init": {
+   "room_c": 17.6
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_fan"
+   ]
+  },
+  "auto": true
+ }
+]

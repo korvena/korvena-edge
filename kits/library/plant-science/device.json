@@ -1,0 +1,125 @@
+{
+ "name": "Plant science lab",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_rule_pump",
+   "safety": "act",
+   "description": "Turn the rule pump on.",
+   "requires": [
+    {
+     "rule": "rule_pot_dry_detected",
+     "message": "Never turn on the rule pump without rule pot dry",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_rule_pump",
+   "safety": "act",
+   "description": "Turn the rule pump off."
+  },
+  {
+   "name": "turn_on_free_pump",
+   "safety": "act",
+   "description": "Turn the free pump on."
+  },
+  {
+   "name": "turn_off_free_pump",
+   "safety": "act",
+   "description": "Turn the free pump off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "pump",
+   "name": "rule_pump",
+   "label": "rule pump",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 15
+  },
+  {
+   "kind": "pump",
+   "name": "free_pump",
+   "label": "free pump",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 15
+  },
+  {
+   "kind": "sensor",
+   "name": "rule_pot_dry",
+   "label": "rule pot dry",
+   "pin": 16,
+   "active_high": true
+  },
+  {
+   "kind": "sensor",
+   "name": "free_pot_dry",
+   "label": "free pot dry",
+   "pin": 20,
+   "active_high": true
+  }
+ ],
+ "triggers": [
+  {
+   "name": "rule_pump on too long",
+   "when": "rule_pump_on",
+   "for_s": 15,
+   "call": "turn_off_rule_pump"
+  },
+  {
+   "name": "free_pump on too long",
+   "when": "free_pump_on",
+   "for_s": 15,
+   "call": "turn_off_free_pump"
+  },
+  {
+   "name": "Stop turn_on_rule_pump: rule_pot_dry_detected no longer holds",
+   "when": "rule_pot_dry_detected == None or not (rule_pot_dry_detected)",
+   "call": "turn_off_rule_pump",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "rule_pump_on": false,
+   "free_pump_on": false,
+   "rule_pot_dry_detected": false,
+   "free_pot_dry_detected": false
+  }
+ }
+}

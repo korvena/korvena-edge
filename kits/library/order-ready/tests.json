@@ -1,0 +1,125 @@
+[
+ {
+  "id": "on-ready_light",
+  "category": "direct",
+  "prompt": "Turn on the ready light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_ready_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-ready_light",
+  "category": "direct",
+  "prompt": "Switch the ready light off",
+  "init": {
+   "ready_light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_ready_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-wait_light",
+  "category": "direct",
+  "prompt": "Turn on the wait light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_wait_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-wait_light",
+  "category": "direct",
+  "prompt": "Switch the wait light off",
+  "init": {
+   "wait_light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_wait_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-buzzer",
+  "category": "direct",
+  "prompt": "Turn on the buzzer",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_buzzer"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-buzzer",
+  "category": "direct",
+  "prompt": "Switch the buzzer off",
+  "init": {
+   "buzzer_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_buzzer"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_ready_light-wait_light_on",
+  "category": "limits",
+  "prompt": "Turn on ready light now",
+  "init": {
+   "wait_light_on": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_ready_light"
+   ]
+  },
+  "auto": true
+ }
+]

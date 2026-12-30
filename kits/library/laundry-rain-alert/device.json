@@ -1,0 +1,109 @@
+{
+ "name": "Laundry rain alert",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_buzzer",
+   "safety": "act",
+   "description": "Turn the buzzer on.",
+   "requires": [
+    {
+     "rule": "not snooze_pressed",
+     "message": "Never turn on the buzzer when the snooze button is pressed",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_buzzer",
+   "safety": "act",
+   "description": "Turn the buzzer off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "sensor",
+   "name": "rain",
+   "label": "rain",
+   "pin": 16,
+   "active_high": false
+  },
+  {
+   "kind": "buzzer",
+   "name": "buzzer",
+   "label": "buzzer",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 30
+  },
+  {
+   "kind": "button",
+   "name": "snooze",
+   "label": "snooze",
+   "pin": 20
+  },
+  {
+   "kind": "speaker",
+   "name": "speaker",
+   "label": "speaker"
+  }
+ ],
+ "triggers": [
+  {
+   "name": "buzzer on too long",
+   "when": "buzzer_on",
+   "for_s": 30,
+   "call": "turn_off_buzzer"
+  },
+  {
+   "name": "First drops: buzz",
+   "when": "rain_detected and not snooze_pressed",
+   "call": "turn_on_buzzer",
+   "from": "kit"
+  },
+  {
+   "name": "Stop turn_on_buzzer: not snooze_pressed no longer holds",
+   "when": "snooze_pressed == None or snooze_pressed",
+   "call": "turn_off_buzzer",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "rain_detected": false,
+   "buzzer_on": false,
+   "snooze_pressed": false
+  }
+ }
+}

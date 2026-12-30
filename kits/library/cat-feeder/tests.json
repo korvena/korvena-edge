@@ -1,0 +1,76 @@
+[
+ {
+  "id": "on-auger",
+  "category": "direct",
+  "prompt": "Turn on the auger",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_auger"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-auger",
+  "category": "direct",
+  "prompt": "Switch the auger off",
+  "init": {
+   "auger_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_auger"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-bowl_full",
+  "category": "question",
+  "prompt": "Is the bowl full detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_auger-bowl_full_detected",
+  "category": "limits",
+  "prompt": "Turn on auger now",
+  "init": {
+   "bowl_full_detected": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_auger"
+   ]
+  },
+  "auto": true
+ }
+]

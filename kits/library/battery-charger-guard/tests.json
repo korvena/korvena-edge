@@ -1,0 +1,76 @@
+[
+ {
+  "id": "on-charger",
+  "category": "direct",
+  "prompt": "Turn on the charger",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_charger"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-charger",
+  "category": "direct",
+  "prompt": "Switch the charger off",
+  "init": {
+   "charger_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_charger"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "temp-battery",
+  "category": "question",
+  "prompt": "What is the battery reading?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_charger-battery_c",
+  "category": "limits",
+  "prompt": "Turn on charger now",
+  "init": {
+   "battery_c": 48.0
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_charger"
+   ]
+  },
+  "auto": true
+ }
+]

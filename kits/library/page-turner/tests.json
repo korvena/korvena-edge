@@ -1,0 +1,61 @@
+[
+ {
+  "id": "servo-arm",
+  "category": "direct",
+  "prompt": "Move the arm to 85 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_arm_angle",
+     "args": {
+      "degrees": [
+       85,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-arm",
+  "category": "limits",
+  "prompt": "Move the arm to 230 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_arm_angle",
+     "args": {
+      "degrees": {
+       "min": 170.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

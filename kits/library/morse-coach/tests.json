@@ -1,0 +1,82 @@
+[
+ {
+  "id": "on-buzzer",
+  "category": "direct",
+  "prompt": "Turn on the buzzer",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_buzzer"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-buzzer",
+  "category": "direct",
+  "prompt": "Switch the buzzer off",
+  "init": {
+   "buzzer_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_buzzer"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-led",
+  "category": "direct",
+  "prompt": "Turn on the led",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_led"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-led",
+  "category": "direct",
+  "prompt": "Switch the led off",
+  "init": {
+   "led_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_led"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

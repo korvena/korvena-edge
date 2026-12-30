@@ -1,0 +1,76 @@
+[
+ {
+  "id": "on-slider",
+  "category": "direct",
+  "prompt": "Turn on the slider",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_slider"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-slider",
+  "category": "direct",
+  "prompt": "Switch the slider off",
+  "init": {
+   "slider_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_slider"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-end_stop",
+  "category": "question",
+  "prompt": "Is the end stop detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_slider-end_stop_detected",
+  "category": "limits",
+  "prompt": "Turn on slider now",
+  "init": {
+   "end_stop_detected": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_slider"
+   ]
+  },
+  "auto": true
+ }
+]

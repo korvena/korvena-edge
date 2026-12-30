@@ -1,0 +1,90 @@
+{
+ "name": "Closet auto light",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_closet_light",
+   "safety": "act",
+   "description": "Turn the closet light on.",
+   "requires": [
+    {
+     "rule": "closet_door_open",
+     "message": "Never turn on the closet light without the closet door open",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_closet_light",
+   "safety": "act",
+   "description": "Turn the closet light off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "light",
+   "name": "closet_light",
+   "label": "closet light",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 300
+  },
+  {
+   "kind": "door",
+   "name": "closet_door",
+   "label": "closet door",
+   "pin": 16
+  }
+ ],
+ "triggers": [
+  {
+   "name": "closet_light on too long",
+   "when": "closet_light_on",
+   "for_s": 300,
+   "call": "turn_off_closet_light"
+  },
+  {
+   "name": "Stop turn_on_closet_light: closet_door_open no longer holds",
+   "when": "closet_door_open == None or not (closet_door_open)",
+   "call": "turn_off_closet_light",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "closet_light_on": false,
+   "closet_door_open": false
+  }
+ }
+}

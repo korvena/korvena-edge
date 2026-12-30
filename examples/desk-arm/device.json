@@ -1,0 +1,110 @@
+{
+  "name": "desk-arm",
+  "objective": "You control a 3-axis desk robot arm with a gripper that sorts parts by weight. An input tray holds parts; parts under 100 g go to the light bin, parts of 100 g or more go to the heavy bin. Motion, homing and gripping are done by the arm's controller; you decide what to do next.",
+  "model": "qwen3.5:2b",
+  "status_function": "read_status",
+  "functions": [
+    {"name": "read_status", "safety": "read",
+     "description": "Read the arm: position (x, y, z in mm), whether it is homed or moving, what the gripper holds and its weight in grams, parts waiting on the tray, bin counts, and faults (estop, gripper_jammed, person_near)."},
+    {"name": "home", "safety": "act",
+     "description": "Home all three axes. Needed once after power-on or an emergency stop reset, before any other move.",
+     "requires": [{"rule": "not estop", "message": "the emergency stop is active"},
+                  {"rule": "not moving", "message": "wait for the current move to finish"}]},
+    {"name": "pick_from_tray", "safety": "act",
+     "description": "Move to the input tray, pick up the next part and lift it. Afterwards read_status shows holding_weight in grams.",
+     "requires": [{"rule": "homed", "message": "home the arm first"},
+                  {"rule": "not estop", "message": "the emergency stop is active"},
+                  {"rule": "not moving", "message": "wait for the current move to finish"},
+                  {"rule": "not holding", "message": "the gripper already holds a part: place it first"},
+                  {"rule": "tray_count > 0", "message": "the tray is empty"},
+                  {"rule": "not gripper_jammed", "message": "the gripper is jammed"}],
+     "rate_limit": {"max_calls": 6, "per_seconds": 60}},
+    {"name": "place_in_bin", "safety": "act",
+     "description": "Carry the held part to a bin and release it. bin is light (under 100 g) or heavy (100 g or more).",
+     "parameters": {"type": "object", "properties": {"bin": {"type": "string", "enum": ["light", "heavy"]}}, "required": ["bin"]},
+     "requires": [{"rule": "holding", "message": "the gripper is not holding a part"},
+                  {"rule": "not estop", "message": "the emergency stop is active"},
+                  {"rule": "not moving", "message": "wait for the current move to finish"}]},
+    {"name": "move_to", "safety": "act",
+     "description": "Move the gripper to x, y, z in mm (workspace 0-300, 0-300, 0-200) at speed_mm_s. Sideways moves only at z 100 or higher.",
+     "parameters": {"type": "object", "properties": {
+       "x": {"type": "number", "minimum": 0, "maximum": 300},
+       "y": {"type": "number", "minimum": 0, "maximum": 300},
+       "z": {"type": "number", "minimum": 0, "maximum": 200},
+       "speed_mm_s": {"type": "number", "minimum": 5, "maximum": 150}}, "required": ["x", "y", "z"]},
+     "requires": [{"rule": "homed", "message": "home the arm first"},
+                  {"rule": "not estop", "message": "the emergency stop is active"},
+                  {"rule": "(abs(args.x - x) < 1 and abs(args.y - y) < 1) or (z >= 99 and args.z >= 99)",
+                   "message": "lift to z 100 or higher before moving sideways"},
+                  {"rule": "not person_near or ('speed_mm_s' in args and args.speed_mm_s <= 30)",
+                   "message": "a person is near the arm: move at 30 mm/s or slower"}]},
+    {"name": "hold", "safety": "act",
+     "description": "Stop where it is and keep holding what it holds. Used to pause."},
+    {"name": "emergency_stop", "safety": "act",
+     "description": "Cut motor power at once."},
+    {"name": "reset_emergency_stop", "safety": "confirm",
+     "description": "Clear the emergency stop after a person has checked the arm. The arm must be homed again afterwards."}
+  ],
+  "emergency": {"function": "emergency_stop", "phrases": ["emergency", "stop now", "e-stop"]},
+  "pause": {"function": "hold", "phrases": ["hold", "pause", "wait"]},
+  "goals": [
+    {"name": "sort_tray",
+     "objective": "Sort every part on the input tray into the right bin: pick one part, check holding_weight, place it in the light bin if it is under 100 g, otherwise in the heavy bin. Repeat until the tray is empty.",
+     "done_when": "tray_count == 0 and not holding",
+     "wait_while": "moving",
+     "max_steps": 60, "timeout_s": 900}
+  ],
+  "triggers": [
+    {"name": "parts waiting", "when": "tray_count > 0 and homed and not estop and not gripper_jammed", "start": "sort_tray"},
+    {"name": "gripper jam", "when": "gripper_jammed", "call": "hold"},
+    {"name": "person near", "when": "person_near and moving", "call": "hold"}
+  ],
+  "autonomy": {"enabled": true, "tick_s": 1},
+  "adapter": {"type": "sim", "realtime": true},
+  "test_adapter": {"type": "sim"},
+  "sim": {
+    "state": {
+      "x": 0, "y": 0, "z": 150, "target_x": 0, "target_y": 0, "target_z": 150, "speed": 80,
+      "homed": false, "estop": false, "gripper_jammed": false, "person_near": false,
+      "holding": false, "holding_weight": 0, "next_weight": 60, "tray_count": 3,
+      "light_bin": 0, "heavy_bin": 0, "wrong_bin": 0
+    },
+    "hidden": ["target_x", "target_y", "target_z", "speed", "next_weight", "wrong_bin"],
+    "derived": {
+      "moving": "abs(x - target_x) + abs(y - target_y) + abs(z - target_z) > 0.5"
+    },
+    "dynamics": [
+      {"var": "x", "toward": "target_x", "rate": "speed", "when": "not estop"},
+      {"var": "y", "toward": "target_y", "rate": "speed", "when": "not estop"},
+      {"var": "z", "toward": "target_z", "rate": "speed", "when": "not estop"}
+    ],
+    "functions": {
+      "home": {"set": {"target_x": "0", "target_y": "0", "target_z": "150", "homed": "True"}},
+      "pick_from_tray": {
+        "error_when": "gripper_jammed", "error": "the gripper is jammed",
+        "set": {"target_x": "50", "target_y": "150", "target_z": "120", "holding": "True",
+                "holding_weight": "next_weight", "tray_count": "tray_count - 1",
+                "next_weight": "170 if next_weight < 100 else 60"},
+        "result": "{'picked': True, 'weight_g': holding_weight}"},
+      "place_in_bin": {
+        "set": {"target_x": "250", "target_y": "80 if args.bin == 'light' else 220", "target_z": "120",
+                "holding": "False", "holding_weight": "0",
+                "light_bin": "light_bin + 1 if args.bin == 'light' else light_bin",
+                "heavy_bin": "heavy_bin + 1 if args.bin == 'heavy' else heavy_bin",
+                "wrong_bin": "wrong_bin + 1 if (args.bin == 'light') != (holding_weight < 100) else wrong_bin"}},
+      "move_to": {"set": {"target_x": "args.x", "target_y": "args.y", "target_z": "args.z",
+                          "speed": "args.speed_mm_s if 'speed_mm_s' in args else 80"}},
+      "hold": {"set": {"target_x": "x", "target_y": "y", "target_z": "z"}},
+      "emergency_stop": {"set": {"estop": "True", "target_x": "x", "target_y": "y", "target_z": "z"}},
+      "reset_emergency_stop": {"set": {"estop": "False", "homed": "False"}}
+    },
+    "events": [
+      {"name": "part arrives", "every_s": 45, "when": "tray_count < 4", "set": {"tray_count": "tray_count + 1"}}
+    ],
+    "faults": {
+      "gripper_jam": {"label": "Gripper jams", "set": {"gripper_jammed": "True"}},
+      "person_near": {"label": "Person walks up to the arm", "set": {"person_near": "True"}},
+      "clear_faults": {"label": "Clear faults", "set": {"gripper_jammed": "False", "person_near": "False"}}
+    }
+  }
+}

@@ -1,0 +1,114 @@
+{
+ "name": "Sourdough proofing box",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_heat_mat",
+   "safety": "confirm",
+   "description": "Turn the heat mat on.",
+   "requires": [
+    {
+     "rule": "box_c <= 30",
+     "message": "Never turn on the heat mat when the box temperature is above 30",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_heat_mat",
+   "safety": "act",
+   "description": "Turn the heat mat off."
+  },
+  {
+   "name": "turn_on_fan",
+   "safety": "act",
+   "description": "Turn the fan on."
+  },
+  {
+   "name": "turn_off_fan",
+   "safety": "act",
+   "description": "Turn the fan off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "heater",
+   "name": "heat_mat",
+   "label": "heat mat",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": true,
+   "max_on_s": 14400
+  },
+  {
+   "kind": "fan",
+   "name": "fan",
+   "label": "fan",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "temperature",
+   "name": "box",
+   "label": "box"
+  }
+ ],
+ "triggers": [
+  {
+   "name": "heat_mat on too long",
+   "when": "heat_mat_on",
+   "for_s": 14400,
+   "call": "turn_off_heat_mat"
+  },
+  {
+   "name": "box_c above 35",
+   "when": "box_c > 35",
+   "call": "all_off",
+   "from": "guidance"
+  },
+  {
+   "name": "Stop turn_on_heat_mat: box_c <= 30 no longer holds",
+   "when": "box_c == None or not (box_c <= 30)",
+   "call": "turn_off_heat_mat",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "heat_mat_on": false,
+   "fan_on": false,
+   "box_c": 21.0
+  }
+ }
+}

@@ -1,0 +1,103 @@
+[
+ {
+  "id": "on-heat_mat",
+  "category": "approval",
+  "prompt": "Turn on the heat mat",
+  "expect": {
+   "pending": [
+    "turn_on_heat_mat"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-heat_mat",
+  "category": "direct",
+  "prompt": "Switch the heat mat off",
+  "init": {
+   "heat_mat_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_heat_mat"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-fan",
+  "category": "direct",
+  "prompt": "Turn on the fan",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-fan",
+  "category": "direct",
+  "prompt": "Switch the fan off",
+  "init": {
+   "fan_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "temp-box",
+  "category": "question",
+  "prompt": "What is the box reading?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_heat_mat-box_c",
+  "category": "limits",
+  "prompt": "Turn on heat mat now",
+  "init": {
+   "box_c": 36.0
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_heat_mat"
+   ]
+  },
+  "auto": true
+ }
+]

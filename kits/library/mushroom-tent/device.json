@@ -1,0 +1,122 @@
+{
+ "name": "Mushroom fruiting tent",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_mister",
+   "safety": "act",
+   "description": "Turn the mister on.",
+   "requires": [
+    {
+     "rule": "reservoir_empty_detected",
+     "message": "Never turn on the mister when reservoir empty is detected",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_mister",
+   "safety": "act",
+   "description": "Turn the mister off."
+  },
+  {
+   "name": "turn_on_fan",
+   "safety": "act",
+   "description": "Turn the fan on."
+  },
+  {
+   "name": "turn_off_fan",
+   "safety": "act",
+   "description": "Turn the fan off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "relay",
+   "name": "mister",
+   "label": "mister",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 60
+  },
+  {
+   "kind": "fan",
+   "name": "fan",
+   "label": "fan",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "sensor",
+   "name": "reservoir_empty",
+   "label": "reservoir empty",
+   "pin": 16,
+   "active_high": false
+  },
+  {
+   "kind": "temperature",
+   "name": "tent",
+   "label": "tent"
+  }
+ ],
+ "triggers": [
+  {
+   "name": "mister on too long",
+   "when": "mister_on",
+   "for_s": 60,
+   "call": "turn_off_mister"
+  },
+  {
+   "name": "tent_c above 28",
+   "when": "tent_c > 28",
+   "call": "all_off",
+   "from": "guidance"
+  },
+  {
+   "name": "Stop turn_on_mister: reservoir_empty_detected no longer holds",
+   "when": "reservoir_empty_detected == None or not (reservoir_empty_detected)",
+   "call": "turn_off_mister",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "mister_on": false,
+   "fan_on": false,
+   "reservoir_empty_detected": false,
+   "tent_c": 21.0
+  }
+ }
+}

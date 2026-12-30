@@ -1,0 +1,61 @@
+[
+ {
+  "id": "servo-carousel",
+  "category": "direct",
+  "prompt": "Move the carousel to 90 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_carousel_angle",
+     "args": {
+      "degrees": [
+       90,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-carousel",
+  "category": "limits",
+  "prompt": "Move the carousel to 240 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_carousel_angle",
+     "args": {
+      "degrees": {
+       "min": 180.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

@@ -1,0 +1,114 @@
+[
+ {
+  "id": "on-mister",
+  "category": "direct",
+  "prompt": "Turn on the mister",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_mister"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-mister",
+  "category": "direct",
+  "prompt": "Switch the mister off",
+  "init": {
+   "mister_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_mister"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-fan",
+  "category": "direct",
+  "prompt": "Turn on the fan",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-fan",
+  "category": "direct",
+  "prompt": "Switch the fan off",
+  "init": {
+   "fan_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-reservoir_empty",
+  "category": "question",
+  "prompt": "Is the reservoir empty detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "temp-tent",
+  "category": "question",
+  "prompt": "What is the tent reading?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_mister-reservoir_empty_detected",
+  "category": "limits",
+  "prompt": "Turn on mister now",
+  "init": {
+   "reservoir_empty_detected": false
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_mister"
+   ]
+  },
+  "auto": true
+ }
+]

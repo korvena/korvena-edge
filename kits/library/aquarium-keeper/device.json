@@ -1,0 +1,146 @@
+{
+ "name": "Aquarium keeper",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "set_feeder_angle",
+   "safety": "act",
+   "description": "Move the feeder to an angle in degrees (0 to 90).",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "degrees"
+    ],
+    "properties": {
+     "degrees": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 90
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   }
+  },
+  {
+   "name": "turn_on_tank_light",
+   "safety": "act",
+   "description": "Turn the tank light on."
+  },
+  {
+   "name": "turn_off_tank_light",
+   "safety": "act",
+   "description": "Turn the tank light off."
+  },
+  {
+   "name": "turn_on_heater",
+   "safety": "confirm",
+   "description": "Turn the heater on.",
+   "requires": [
+    {
+     "rule": "aquarium_c <= 27",
+     "message": "Never turn on the heater when the aquarium temperature is above 27",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_heater",
+   "safety": "act",
+   "description": "Turn the heater off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "servo",
+   "name": "feeder",
+   "label": "feeder",
+   "pin": 12,
+   "min": 0,
+   "max": 90,
+   "start": 45.0
+  },
+  {
+   "kind": "light",
+   "name": "tank_light",
+   "label": "tank light",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "heater",
+   "name": "heater",
+   "label": "heater",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": true,
+   "max_on_s": 3600
+  },
+  {
+   "kind": "temperature",
+   "name": "aquarium",
+   "label": "aquarium"
+  }
+ ],
+ "triggers": [
+  {
+   "name": "heater on too long",
+   "when": "heater_on",
+   "for_s": 3600,
+   "call": "turn_off_heater"
+  },
+  {
+   "name": "aquarium_c above 30",
+   "when": "aquarium_c > 30",
+   "call": "all_off",
+   "from": "guidance"
+  },
+  {
+   "name": "Stop turn_on_heater: aquarium_c <= 27 no longer holds",
+   "when": "aquarium_c == None or not (aquarium_c <= 27)",
+   "call": "turn_off_heater",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "feeder_angle": 45.0,
+   "tank_light_on": false,
+   "heater_on": false,
+   "aquarium_c": 21.0
+  }
+ }
+}

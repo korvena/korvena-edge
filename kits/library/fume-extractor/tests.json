@@ -1,0 +1,91 @@
+[
+ {
+  "id": "on-fan",
+  "category": "direct",
+  "prompt": "Turn on the fan",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-fan",
+  "category": "direct",
+  "prompt": "Switch the fan off",
+  "init": {
+   "fan_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-smoke",
+  "category": "question",
+  "prompt": "Is the smoke detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "on-buzzer",
+  "category": "direct",
+  "prompt": "Turn on the buzzer",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_buzzer"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-buzzer",
+  "category": "direct",
+  "prompt": "Switch the buzzer off",
+  "init": {
+   "buzzer_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_buzzer"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

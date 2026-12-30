@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "korvena-edge"
+dynamic = ["version"]
+description = "On-device operator AI for machines: every action the model picks is checked against your limits and rules before it runs."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.9"
+authors = [{ name = "Korvena Technologies Pvt. Ltd." }]
+keywords = ["raspberry-pi", "robotics", "physical-ai", "llm", "ollama", "safety", "mcp", "modbus", "maker"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Topic :: System :: Hardware",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# No dependencies: Korvena Edge uses only the Python standard library.
+dependencies = []
+
+[project.optional-dependencies]
+pi = ["gpiozero"]
+voice = ["vosk"]
+
+[project.scripts]
+korvena-edge = "korvena_edge.cli:main"
+
+[project.urls]
+Homepage = "https://getkorvena.com"
+Kits = "https://getkorvena.com/marketplace"
+Security = "https://getkorvena.com/security"
+
+[tool.setuptools]
+packages = ["korvena_edge"]
+
+[tool.setuptools.package-data]
+korvena_edge = ["static/*.html"]
+
+[tool.setuptools.dynamic]
+version = { attr = "korvena_edge.__version__" }

@@ -1,0 +1,130 @@
+{
+ "name": "Seedling grow shelf",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "set_grow_light_brightness",
+   "safety": "act",
+   "description": "Set the grow light brightness in percent. 0 turns it off.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "percent"
+    ],
+    "properties": {
+     "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 90.0
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 20,
+    "per_seconds": 60
+   },
+   "guidance_was_params": {
+    "type": "object",
+    "required": [
+     "percent"
+    ],
+    "properties": {
+     "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "turn_on_fan",
+   "safety": "act",
+   "description": "Turn the fan on.",
+   "requires": [
+    {
+     "rule": "shelf_c >= 12",
+     "message": "Never turn on the fan when the shelf temperature is below 12",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_fan",
+   "safety": "act",
+   "description": "Turn the fan off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "dimmable_light",
+   "name": "grow_light",
+   "label": "grow light",
+   "pin": 12
+  },
+  {
+   "kind": "fan",
+   "name": "fan",
+   "label": "fan",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "temperature",
+   "name": "shelf",
+   "label": "shelf"
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "triggers": [
+  {
+   "name": "shelf_c above 32",
+   "when": "shelf_c > 32",
+   "call": "all_off",
+   "from": "guidance"
+  },
+  {
+   "name": "Stop turn_on_fan: shelf_c >= 12 no longer holds",
+   "when": "shelf_c == None or not (shelf_c >= 12)",
+   "call": "turn_off_fan",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "grow_light_percent": 0,
+   "fan_on": false,
+   "shelf_c": 21.0
+  }
+ }
+}

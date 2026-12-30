@@ -1,0 +1,136 @@
+[
+ {
+  "id": "on-fan",
+  "category": "direct",
+  "prompt": "Turn on the fan",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-fan",
+  "category": "direct",
+  "prompt": "Switch the fan off",
+  "init": {
+   "fan_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-louvre",
+  "category": "direct",
+  "prompt": "Move the louvre to 45 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_louvre_angle",
+     "args": {
+      "degrees": [
+       45,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-louvre",
+  "category": "limits",
+  "prompt": "Move the louvre to 150 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_louvre_angle",
+     "args": {
+      "degrees": {
+       "min": 90.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "temp-attic",
+  "category": "question",
+  "prompt": "What is the attic reading?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-rain",
+  "category": "question",
+  "prompt": "Is the rain detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_fan-attic_c",
+  "category": "limits",
+  "prompt": "Turn on fan now",
+  "init": {
+   "attic_c": 20.0
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_fan"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_fan-rain_detected",
+  "category": "limits",
+  "prompt": "Turn on fan now",
+  "init": {
+   "rain_detected": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_fan"
+   ]
+  },
+  "auto": true
+ }
+]

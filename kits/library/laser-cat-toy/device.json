@@ -1,0 +1,154 @@
+{
+ "name": "Floor laser cat toy",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "set_pan_angle",
+   "safety": "act",
+   "description": "Move the pan to an angle in degrees (30 to 150).",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "degrees"
+    ],
+    "properties": {
+     "degrees": {
+      "type": "number",
+      "minimum": 30,
+      "maximum": 150
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   }
+  },
+  {
+   "name": "set_tilt_angle",
+   "safety": "act",
+   "description": "Move the tilt to an angle in degrees (40 to 80).",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "degrees"
+    ],
+    "properties": {
+     "degrees": {
+      "type": "number",
+      "minimum": 40,
+      "maximum": 80
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   }
+  },
+  {
+   "name": "turn_on_laser",
+   "safety": "act",
+   "description": "Turn the laser on.",
+   "requires": [
+    {
+     "rule": "cat_motion",
+     "message": "Never turn on the laser without cat motion",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_laser",
+   "safety": "act",
+   "description": "Turn the laser off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "servo",
+   "name": "pan",
+   "label": "pan",
+   "pin": 12,
+   "min": 30,
+   "max": 150,
+   "start": 90.0
+  },
+  {
+   "kind": "servo",
+   "name": "tilt",
+   "label": "tilt",
+   "pin": 13,
+   "min": 40,
+   "max": 80,
+   "start": 60.0
+  },
+  {
+   "kind": "light",
+   "name": "laser",
+   "label": "laser",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 120
+  },
+  {
+   "kind": "motion",
+   "name": "cat",
+   "label": "cat",
+   "pin": 16
+  }
+ ],
+ "triggers": [
+  {
+   "name": "laser on too long",
+   "when": "laser_on",
+   "for_s": 120,
+   "call": "turn_off_laser"
+  },
+  {
+   "name": "Stop turn_on_laser: cat_motion no longer holds",
+   "when": "cat_motion == None or not (cat_motion)",
+   "call": "turn_off_laser",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "pan_angle": 90.0,
+   "tilt_angle": 60.0,
+   "laser_on": false,
+   "cat_motion": false
+  }
+ }
+}

@@ -1,0 +1,128 @@
+{
+ "name": "Hydroponic nutrient doser",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_doser",
+   "safety": "confirm",
+   "description": "Turn the doser on.",
+   "requires": [
+    {
+     "rule": "circulation_on",
+     "message": "Never turn on the doser without the circulation on",
+     "from": "guidance"
+    },
+    {
+     "rule": "not tub_low_detected",
+     "message": "Never turn on the doser when tub low is detected",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_doser",
+   "safety": "act",
+   "description": "Turn the doser off."
+  },
+  {
+   "name": "turn_on_circulation",
+   "safety": "act",
+   "description": "Turn the circulation on."
+  },
+  {
+   "name": "turn_off_circulation",
+   "safety": "act",
+   "description": "Turn the circulation off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "pump",
+   "name": "doser",
+   "label": "doser",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": true,
+   "max_on_s": 10
+  },
+  {
+   "kind": "pump",
+   "name": "circulation",
+   "label": "circulation",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 3600
+  },
+  {
+   "kind": "sensor",
+   "name": "tub_low",
+   "label": "tub low",
+   "pin": 16,
+   "active_high": false
+  }
+ ],
+ "triggers": [
+  {
+   "name": "doser on too long",
+   "when": "doser_on",
+   "for_s": 10,
+   "call": "turn_off_doser"
+  },
+  {
+   "name": "circulation on too long",
+   "when": "circulation_on",
+   "for_s": 3600,
+   "call": "turn_off_circulation"
+  },
+  {
+   "name": "Stop turn_on_doser: circulation_on no longer holds",
+   "when": "circulation_on == None or not (circulation_on)",
+   "call": "turn_off_doser",
+   "from": "kit"
+  },
+  {
+   "name": "Stop turn_on_doser: not tub_low_detected no longer holds",
+   "when": "tub_low_detected == None or tub_low_detected",
+   "call": "turn_off_doser",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "doser_on": false,
+   "circulation_on": false,
+   "tub_low_detected": false
+  }
+ }
+}

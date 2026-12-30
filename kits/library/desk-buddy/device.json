@@ -1,0 +1,172 @@
+{
+ "name": "Desk buddy",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "set_lamp_brightness",
+   "safety": "act",
+   "description": "Set the lamp brightness in percent. 0 turns it off.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "percent"
+    ],
+    "properties": {
+     "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 80.0
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 20,
+    "per_seconds": 60
+   },
+   "guidance_was_params": {
+    "type": "object",
+    "required": [
+     "percent"
+    ],
+    "properties": {
+     "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "turn_on_fan",
+   "safety": "act",
+   "description": "Turn the fan on.",
+   "requires": [
+    {
+     "rule": "not quiet_pressed",
+     "message": "Never turn on the fan when the quiet button is pressed",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_fan",
+   "safety": "act",
+   "description": "Turn the fan off."
+  },
+  {
+   "name": "set_head_angle",
+   "safety": "act",
+   "description": "Move the head to an angle in degrees (20 to 160).",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "degrees"
+    ],
+    "properties": {
+     "degrees": {
+      "type": "number",
+      "minimum": 20,
+      "maximum": 160
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   }
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "dimmable_light",
+   "name": "lamp",
+   "label": "lamp",
+   "pin": 12
+  },
+  {
+   "kind": "fan",
+   "name": "fan",
+   "label": "fan",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "servo",
+   "name": "head",
+   "label": "head",
+   "pin": 13,
+   "min": 20,
+   "max": 160,
+   "start": 90.0
+  },
+  {
+   "kind": "button",
+   "name": "quiet",
+   "label": "quiet",
+   "pin": 16
+  },
+  {
+   "kind": "mic",
+   "name": "mic",
+   "label": "mic"
+  },
+  {
+   "kind": "speaker",
+   "name": "speaker",
+   "label": "speaker"
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "voice": {
+  "enabled": true,
+  "wake_word": "korvena",
+  "speak": true
+ },
+ "triggers": [
+  {
+   "name": "Stop turn_on_fan: not quiet_pressed no longer holds",
+   "when": "quiet_pressed == None or quiet_pressed",
+   "call": "turn_off_fan",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "lamp_percent": 0,
+   "fan_on": false,
+   "head_angle": 90.0,
+   "quiet_pressed": false
+  }
+ }
+}

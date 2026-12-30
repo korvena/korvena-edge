@@ -1,0 +1,80 @@
+[
+ {
+  "id": "temp-outside",
+  "category": "question",
+  "prompt": "What is the outside reading?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-rain",
+  "category": "question",
+  "prompt": "Is the rain detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-dark",
+  "category": "question",
+  "prompt": "Is the dark detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "on-led",
+  "category": "direct",
+  "prompt": "Turn on the led",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_led"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-led",
+  "category": "direct",
+  "prompt": "Switch the led off",
+  "init": {
+   "led_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_led"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

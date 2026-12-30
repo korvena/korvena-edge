@@ -1,0 +1,129 @@
+[
+ {
+  "id": "on-light",
+  "category": "direct",
+  "prompt": "Turn on the light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-light",
+  "category": "direct",
+  "prompt": "Switch the light off",
+  "init": {
+   "light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-exhaust",
+  "category": "direct",
+  "prompt": "Turn on the exhaust",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_exhaust"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-exhaust",
+  "category": "direct",
+  "prompt": "Switch the exhaust off",
+  "init": {
+   "exhaust_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_exhaust"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-smoke",
+  "category": "question",
+  "prompt": "Is the smoke detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "on-alarm",
+  "category": "direct",
+  "prompt": "Turn on the alarm",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_alarm"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-alarm",
+  "category": "direct",
+  "prompt": "Switch the alarm off",
+  "init": {
+   "alarm_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_alarm"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "temp-enclosure",
+  "category": "question",
+  "prompt": "What is the enclosure reading?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

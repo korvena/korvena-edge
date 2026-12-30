@@ -1,0 +1,114 @@
+{
+ "name": "Herb and fruit dehydrator box",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_heater",
+   "safety": "confirm",
+   "description": "Turn the heater on.",
+   "requires": [
+    {
+     "rule": "fan_on",
+     "message": "Never turn on the heater without the fan on",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_heater",
+   "safety": "act",
+   "description": "Turn the heater off."
+  },
+  {
+   "name": "turn_on_fan",
+   "safety": "act",
+   "description": "Turn the fan on."
+  },
+  {
+   "name": "turn_off_fan",
+   "safety": "act",
+   "description": "Turn the fan off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "heater",
+   "name": "heater",
+   "label": "heater",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": true,
+   "max_on_s": 7200
+  },
+  {
+   "kind": "fan",
+   "name": "fan",
+   "label": "fan",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "temperature",
+   "name": "box",
+   "label": "box"
+  }
+ ],
+ "triggers": [
+  {
+   "name": "heater on too long",
+   "when": "heater_on",
+   "for_s": 7200,
+   "call": "turn_off_heater"
+  },
+  {
+   "name": "box_c above 60",
+   "when": "box_c > 60",
+   "call": "all_off",
+   "from": "guidance"
+  },
+  {
+   "name": "Stop turn_on_heater: fan_on no longer holds",
+   "when": "fan_on == None or not (fan_on)",
+   "call": "turn_off_heater",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "heater_on": false,
+   "fan_on": false,
+   "box_c": 21.0
+  }
+ }
+}

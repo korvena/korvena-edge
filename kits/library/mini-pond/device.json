@@ -1,0 +1,110 @@
+{
+ "name": "Mini pond fountain",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_pump",
+   "safety": "act",
+   "description": "Turn the pump on.",
+   "requires": [
+    {
+     "rule": "not water_low_detected",
+     "message": "Never turn on the pump when water low is detected",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_pump",
+   "safety": "act",
+   "description": "Turn the pump off."
+  },
+  {
+   "name": "turn_on_pond_light",
+   "safety": "act",
+   "description": "Turn the pond light on."
+  },
+  {
+   "name": "turn_off_pond_light",
+   "safety": "act",
+   "description": "Turn the pond light off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "pump",
+   "name": "pump",
+   "label": "pump",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 3600
+  },
+  {
+   "kind": "light",
+   "name": "pond_light",
+   "label": "pond light",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "sensor",
+   "name": "water_low",
+   "label": "water low",
+   "pin": 16,
+   "active_high": false
+  }
+ ],
+ "triggers": [
+  {
+   "name": "pump on too long",
+   "when": "pump_on",
+   "for_s": 3600,
+   "call": "turn_off_pump"
+  },
+  {
+   "name": "Stop turn_on_pump: not water_low_detected no longer holds",
+   "when": "water_low_detected == None or water_low_detected",
+   "call": "turn_off_pump",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "pump_on": false,
+   "pond_light_on": false,
+   "water_low_detected": false
+  }
+ }
+}

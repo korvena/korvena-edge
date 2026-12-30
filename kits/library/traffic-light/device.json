@@ -1,0 +1,139 @@
+{
+ "name": "Traffic light trainer",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_red",
+   "safety": "act",
+   "description": "Turn the red on.",
+   "requires": [
+    {
+     "rule": "not green_on",
+     "message": "Never turn on the red when the green is on",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_red",
+   "safety": "act",
+   "description": "Turn the red off."
+  },
+  {
+   "name": "turn_on_amber",
+   "safety": "act",
+   "description": "Turn the amber on."
+  },
+  {
+   "name": "turn_off_amber",
+   "safety": "act",
+   "description": "Turn the amber off."
+  },
+  {
+   "name": "turn_on_green",
+   "safety": "act",
+   "description": "Turn the green on.",
+   "requires": [
+    {
+     "rule": "not red_on",
+     "message": "You operate a DIY traffic light trainer: Three LEDs that can never show green while red is on",
+     "from": "guidance"
+    },
+    {
+     "rule": "not red_on",
+     "message": "Never turn on the green when the red is on",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_green",
+   "safety": "act",
+   "description": "Turn the green off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "light",
+   "name": "red",
+   "label": "red",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "light",
+   "name": "amber",
+   "label": "amber",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "light",
+   "name": "green",
+   "label": "green",
+   "pin": 26,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "button",
+   "name": "crossing",
+   "label": "crossing",
+   "pin": 16
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "triggers": [
+  {
+   "name": "Stop turn_on_red: not green_on no longer holds",
+   "when": "green_on == None or green_on",
+   "call": "turn_off_red",
+   "from": "kit"
+  },
+  {
+   "name": "Stop turn_on_green: not red_on no longer holds",
+   "when": "red_on == None or red_on",
+   "call": "turn_off_green",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "red_on": false,
+   "amber_on": false,
+   "green_on": false,
+   "crossing_pressed": false
+  }
+ }
+}

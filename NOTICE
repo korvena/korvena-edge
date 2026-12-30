@@ -1,0 +1,25 @@
+Korvena Edge
+Copyright 2026 Korvena Technologies Pvt. Ltd.
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+The code in this repository uses only the Python standard library.
+
+The installer (install.sh) and some optional features download or call other
+software. It is not part of this repository and keeps its own licence:
+
+- Ollama (MIT): runs the language model on the device. Installed from
+  https://ollama.com/install.sh and called over HTTP.
+- gpiozero (BSD-3-Clause) and lgpio (Unlicense): Raspberry Pi GPIO, installed
+  from the operating system's packages and imported only on a Pi.
+- Vosk (Apache-2.0) and its speech models (Apache-2.0): offline voice input,
+  installed into a separate virtual environment when device.json has "voice".
+- espeak-ng (GPL-3.0-or-later): spoken replies. Run as a separate program,
+  never linked or imported.
+- whisper.cpp (MIT): optional Tamil voice input, run as a separate program.
+- openssl (Apache-2.0): makes the optional HTTPS certificate.
+
+Language models (for example Qwen, Phi, Gemma, Llama) are not included. Each
+comes with its own licence, which you accept when you download it.
+
+"Korvena" and the Korvena logo are trademarks of Korvena Technologies Pvt. Ltd.
+The licence does not grant rights to use them (see TRADEMARKS.md).

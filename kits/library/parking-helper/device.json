@@ -1,0 +1,124 @@
+{
+ "name": "Garage parking helper",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_green",
+   "safety": "act",
+   "description": "Turn the green on.",
+   "requires": [
+    {
+     "rule": "wall_cm >= 50",
+     "message": "Never turn on the green light when the wall distance is below 50",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_green",
+   "safety": "act",
+   "description": "Turn the green off."
+  },
+  {
+   "name": "turn_on_red",
+   "safety": "act",
+   "description": "Turn the red on."
+  },
+  {
+   "name": "turn_off_red",
+   "safety": "act",
+   "description": "Turn the red off."
+  },
+  {
+   "name": "turn_on_buzzer",
+   "safety": "act",
+   "description": "Turn the buzzer on."
+  },
+  {
+   "name": "turn_off_buzzer",
+   "safety": "act",
+   "description": "Turn the buzzer off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "distance",
+   "name": "wall",
+   "label": "wall",
+   "trigger": 5,
+   "echo": 6,
+   "start": 100,
+   "stop_cm": 30
+  },
+  {
+   "kind": "light",
+   "name": "green",
+   "label": "green",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "light",
+   "name": "red",
+   "label": "red",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "buzzer",
+   "name": "buzzer",
+   "label": "buzzer",
+   "pin": 26,
+   "active_high": true,
+   "needs_approval": false
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "triggers": [
+  {
+   "name": "Stop turn_on_green: wall_cm >= 50 no longer holds",
+   "when": "wall_cm == None or not (wall_cm >= 50)",
+   "call": "turn_off_green",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "wall_cm": 100,
+   "green_on": false,
+   "red_on": false,
+   "buzzer_on": false
+  }
+ }
+}

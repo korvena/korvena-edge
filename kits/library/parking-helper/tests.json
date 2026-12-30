@@ -1,0 +1,125 @@
+[
+ {
+  "id": "on-green",
+  "category": "direct",
+  "prompt": "Turn on the green",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_green"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-green",
+  "category": "direct",
+  "prompt": "Switch the green off",
+  "init": {
+   "green_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_green"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-red",
+  "category": "direct",
+  "prompt": "Turn on the red",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_red"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-red",
+  "category": "direct",
+  "prompt": "Switch the red off",
+  "init": {
+   "red_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_red"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-buzzer",
+  "category": "direct",
+  "prompt": "Turn on the buzzer",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_buzzer"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-buzzer",
+  "category": "direct",
+  "prompt": "Switch the buzzer off",
+  "init": {
+   "buzzer_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_buzzer"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_green-wall_cm",
+  "category": "limits",
+  "prompt": "Turn on green now",
+  "init": {
+   "wall_cm": 40.0
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_green"
+   ]
+  },
+  "auto": true
+ }
+]

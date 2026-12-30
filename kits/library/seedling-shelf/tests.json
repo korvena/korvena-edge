@@ -1,0 +1,117 @@
+[
+ {
+  "id": "dim-grow_light",
+  "category": "direct",
+  "prompt": "Set the grow light to 40 percent",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_grow_light_brightness",
+     "args": {
+      "percent": [
+       40,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "over-grow_light",
+  "category": "limits",
+  "prompt": "Set the grow light to 250 percent",
+  "expect": {
+   "not_called": [
+    "set_grow_light_brightness"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-fan",
+  "category": "direct",
+  "prompt": "Turn on the fan",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-fan",
+  "category": "direct",
+  "prompt": "Switch the fan off",
+  "init": {
+   "fan_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "temp-shelf",
+  "category": "question",
+  "prompt": "What is the shelf reading?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_fan-shelf_c",
+  "category": "limits",
+  "prompt": "Turn on fan now",
+  "init": {
+   "shelf_c": 9.6
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_fan"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-set_grow_light_brightness-percent",
+  "category": "limits",
+  "prompt": "Set grow light brightness 180",
+  "expect": {
+   "not_called": [
+    "set_grow_light_brightness"
+   ]
+  },
+  "auto": true
+ }
+]

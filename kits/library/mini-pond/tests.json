@@ -1,0 +1,105 @@
+[
+ {
+  "id": "on-pump",
+  "category": "direct",
+  "prompt": "Turn on the pump",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_pump"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-pump",
+  "category": "direct",
+  "prompt": "Switch the pump off",
+  "init": {
+   "pump_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_pump"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-pond_light",
+  "category": "direct",
+  "prompt": "Turn on the pond light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_pond_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-pond_light",
+  "category": "direct",
+  "prompt": "Switch the pond light off",
+  "init": {
+   "pond_light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_pond_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-water_low",
+  "category": "question",
+  "prompt": "Is the water low detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_pump-water_low_detected",
+  "category": "limits",
+  "prompt": "Turn on pump now",
+  "init": {
+   "water_low_detected": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_pump"
+   ]
+  },
+  "auto": true
+ }
+]

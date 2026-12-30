@@ -1,0 +1,70 @@
+[
+ {
+  "id": "servo-blind",
+  "category": "direct",
+  "prompt": "Move the blind to 60 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_blind_angle",
+     "args": {
+      "degrees": [
+       60,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-blind",
+  "category": "limits",
+  "prompt": "Move the blind to 180 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_blind_angle",
+     "args": {
+      "degrees": {
+       "min": 120.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-sun",
+  "category": "question",
+  "prompt": "Is the sun detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

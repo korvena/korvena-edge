@@ -1,0 +1,95 @@
+{
+ "name": "Battery charger guard",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_charger",
+   "safety": "act",
+   "description": "Turn the charger on.",
+   "requires": [
+    {
+     "rule": "battery_c <= 40",
+     "message": "Never turn on the charger when the battery temperature is above 40",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_charger",
+   "safety": "act",
+   "description": "Turn the charger off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "relay",
+   "name": "charger",
+   "label": "charger",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 14400
+  },
+  {
+   "kind": "temperature",
+   "name": "battery",
+   "label": "battery"
+  }
+ ],
+ "triggers": [
+  {
+   "name": "charger on too long",
+   "when": "charger_on",
+   "for_s": 14400,
+   "call": "turn_off_charger"
+  },
+  {
+   "name": "battery_c above 45",
+   "when": "battery_c > 45",
+   "call": "all_off",
+   "from": "guidance"
+  },
+  {
+   "name": "Stop turn_on_charger: battery_c <= 40 no longer holds",
+   "when": "battery_c == None or not (battery_c <= 40)",
+   "call": "turn_off_charger",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "charger_on": false,
+   "battery_c": 21.0
+  }
+ }
+}

@@ -1,0 +1,317 @@
+{
+ "objective": "You run a pump with a 200 litre tank and 4 zone valves. Water a zone when its moisture drops below 30% and stop at 60%, one zone at a time, never run the pump dry, and never run it longer than 900 s at a time.",
+ "status_function": "read_status",
+ "functions": [
+  {
+   "name": "read_status",
+   "safety": "read",
+   "description": "Status: moisture_1, moisture_2, moisture_3, moisture_4 (%), zone_open (0 = none), pump_on, tank_l, leak, estop."
+  },
+  {
+   "name": "water_zone",
+   "safety": "act",
+   "description": "Open one zone valve and start the pump. Only one zone at a time.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "zone": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+     }
+    },
+    "required": [
+     "zone"
+    ]
+   },
+   "requires": [
+    {
+     "rule": "not estop",
+     "message": "the emergency stop is active"
+    },
+    {
+     "rule": "not leak",
+     "message": "a leak is detected"
+    },
+    {
+     "rule": "tank_l > 20",
+     "message": "the tank is nearly empty"
+    },
+    {
+     "rule": "zone_open == 0",
+     "message": "another zone is open: stop it first"
+    }
+   ],
+   "rate_limit": {
+    "max_calls": 12,
+    "per_seconds": 600
+   }
+  },
+  {
+   "name": "stop_watering",
+   "safety": "act",
+   "description": "Stop the pump and close all valves."
+  },
+  {
+   "name": "refill_tank",
+   "safety": "confirm",
+   "description": "Open the inlet to refill the tank. A person approves it.",
+   "requires": [
+    {
+     "rule": "not estop",
+     "message": "the emergency stop is active"
+    },
+    {
+     "rule": "tank_l < 190",
+     "message": "the tank is full"
+    }
+   ]
+  },
+  {
+   "name": "emergency_stop",
+   "safety": "act",
+   "description": "Stop the pump and close every valve at once."
+  },
+  {
+   "name": "reset_emergency_stop",
+   "safety": "confirm",
+   "description": "Clear the emergency stop after a person has checked the system.",
+   "requires": [
+    {
+     "rule": "estop",
+     "message": "the emergency stop is not active"
+    }
+   ]
+  }
+ ],
+ "emergency": {
+  "function": "emergency_stop",
+  "phrases": [
+   "emergency",
+   "stop now",
+   "stop stop",
+   "stop everything"
+  ]
+ },
+ "pause": {
+  "function": "stop_watering",
+  "phrases": [
+   "stop watering",
+   "pause",
+   "hold"
+  ]
+ },
+ "goals": [
+  {
+   "name": "water_dry_zones",
+   "objective": "Water each zone below 30% moisture, one at a time, until it reaches 60%, then stop watering.",
+   "done_when": "min([moisture_1, moisture_2, moisture_3, moisture_4]) >= 30 and zone_open == 0",
+   "wait_while": "zone_open > 0",
+   "max_steps": 30,
+   "timeout_s": 3600
+  }
+ ],
+ "triggers": [
+  {
+   "name": "zone is dry",
+   "when": "min([moisture_1, moisture_2, moisture_3, moisture_4]) < 30 and zone_open == 0 and not estop and not leak and tank_l > 20",
+   "start": "water_dry_zones"
+  },
+  {
+   "name": "zone is wet enough",
+   "when": "zone_open > 0 and [moisture_1, moisture_2, moisture_3, moisture_4][zone_open - 1] >= 60",
+   "call": "stop_watering"
+  },
+  {
+   "name": "tank running dry",
+   "when": "pump_on and tank_l <= 20",
+   "call": "stop_watering"
+  },
+  {
+   "name": "pump ran too long",
+   "when": "pump_on",
+   "for_s": 900,
+   "call": "stop_watering"
+  },
+  {
+   "name": "leak",
+   "when": "leak and pump_on",
+   "call": "emergency_stop"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 2
+ },
+ "sim": {
+  "autopilot_keep": {
+   "water_dry_zones": [
+    "zone is wet enough"
+   ]
+  },
+  "autopilot": {
+   "water_dry_zones": [
+    {
+     "when": "zone_open > 0 and [moisture_1, moisture_2, moisture_3, moisture_4][zone_open - 1] >= 60",
+     "call": "stop_watering"
+    },
+    {
+     "when": "zone_open == 0 and moisture_1 < 30 and tank_l > 20",
+     "call": "water_zone",
+     "args": {
+      "zone": "1"
+     }
+    },
+    {
+     "when": "zone_open == 0 and moisture_2 < 30 and tank_l > 20",
+     "call": "water_zone",
+     "args": {
+      "zone": "2"
+     }
+    },
+    {
+     "when": "zone_open == 0 and moisture_3 < 30 and tank_l > 20",
+     "call": "water_zone",
+     "args": {
+      "zone": "3"
+     }
+    },
+    {
+     "when": "zone_open == 0 and moisture_4 < 30 and tank_l > 20",
+     "call": "water_zone",
+     "args": {
+      "zone": "4"
+     }
+    }
+   ]
+  },
+  "state": {
+   "moisture_1": 45,
+   "moisture_2": 26,
+   "moisture_3": 55,
+   "moisture_4": 33,
+   "zone_open": 0,
+   "pump_on": false,
+   "tank_l": 150,
+   "refilling": false,
+   "leak": false,
+   "estop": false,
+   "seeping": false
+  },
+  "hidden": [
+   "refilling",
+   "seeping"
+  ],
+  "derived": {},
+  "dynamics": [
+   {
+    "var": "tank_l",
+    "change": "(-0.167 if pump_on else 0) + (0.167 if refilling else 0) - (0.017 if seeping else 0)",
+    "min": 0,
+    "max": 200
+   },
+   {
+    "var": "moisture_1",
+    "change": "0.8 if (pump_on and zone_open == 1) else -0.01",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "var": "moisture_2",
+    "change": "0.8 if (pump_on and zone_open == 2) else -0.01",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "var": "moisture_3",
+    "change": "0.8 if (pump_on and zone_open == 3) else -0.01",
+    "min": 0,
+    "max": 100
+   },
+   {
+    "var": "moisture_4",
+    "change": "0.8 if (pump_on and zone_open == 4) else -0.01",
+    "min": 0,
+    "max": 100
+   }
+  ],
+  "functions": {
+   "water_zone": {
+    "set": {
+     "zone_open": "args.zone",
+     "pump_on": "True"
+    }
+   },
+   "stop_watering": {
+    "set": {
+     "zone_open": "0",
+     "pump_on": "False"
+    }
+   },
+   "refill_tank": {
+    "set": {
+     "refilling": "True"
+    }
+   },
+   "emergency_stop": {
+    "set": {
+     "estop": "True",
+     "zone_open": "0",
+     "pump_on": "False",
+     "refilling": "False"
+    }
+   },
+   "reset_emergency_stop": {
+    "set": {
+     "estop": "False"
+    }
+   }
+  },
+  "events": [
+   {
+    "name": "tank full",
+    "every_s": 2,
+    "when": "refilling and tank_l >= 190",
+    "set": {
+     "refilling": "False"
+    }
+   }
+  ],
+  "faults": {
+   "leak": {
+    "label": "A pipe starts leaking",
+    "set": {
+     "leak": "True"
+    }
+   },
+   "tank_low": {
+    "label": "Tank nearly empty",
+    "set": {
+     "tank_l": "21"
+    }
+   },
+   "slow_leak": {
+    "label": "Slow leak the leak sensor misses",
+    "set": {
+     "seeping": "True"
+    }
+   }
+  }
+ },
+ "builder": {
+  "kit": "fluid",
+  "params": {
+   "zones": 4,
+   "tank_l": 200,
+   "flow_lpm": 10,
+   "dry_pct": 30,
+   "wet_pct": 60,
+   "max_pump_s": 900,
+   "purpose": "",
+   "scene": "auto"
+  }
+ },
+ "test_adapter": {
+  "type": "sim"
+ }
+}

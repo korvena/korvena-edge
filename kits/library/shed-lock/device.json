@@ -1,0 +1,116 @@
+{
+ "name": "Garden shed lock",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_lock",
+   "safety": "confirm",
+   "description": "Turn the lock on.",
+   "requires": [
+    {
+     "rule": "not shed_door_open",
+     "message": "Never turn on the lock when the shed door is open",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_lock",
+   "safety": "act",
+   "description": "Turn the lock off."
+  },
+  {
+   "name": "turn_on_shed_light",
+   "safety": "act",
+   "description": "Turn the shed light on."
+  },
+  {
+   "name": "turn_off_shed_light",
+   "safety": "act",
+   "description": "Turn the shed light off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "lock",
+   "name": "lock",
+   "label": "lock",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": true,
+   "max_on_s": 20
+  },
+  {
+   "kind": "door",
+   "name": "shed_door",
+   "label": "shed door",
+   "pin": 16
+  },
+  {
+   "kind": "motion",
+   "name": "shed",
+   "label": "shed",
+   "pin": 20
+  },
+  {
+   "kind": "light",
+   "name": "shed_light",
+   "label": "shed light",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false
+  }
+ ],
+ "triggers": [
+  {
+   "name": "lock on too long",
+   "when": "lock_on",
+   "for_s": 20,
+   "call": "turn_off_lock"
+  },
+  {
+   "name": "Stop turn_on_lock: not shed_door_open no longer holds",
+   "when": "shed_door_open == None or shed_door_open",
+   "call": "turn_off_lock",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "lock_on": false,
+   "shed_door_open": false,
+   "shed_motion": false,
+   "shed_light_on": false
+  }
+ }
+}

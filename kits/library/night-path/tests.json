@@ -1,0 +1,74 @@
+[
+ {
+  "id": "dim-strip",
+  "category": "direct",
+  "prompt": "Set the strip to 40 percent",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_strip_brightness",
+     "args": {
+      "percent": [
+       40,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "over-strip",
+  "category": "limits",
+  "prompt": "Set the strip to 250 percent",
+  "expect": {
+   "not_called": [
+    "set_strip_brightness"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-daylight",
+  "category": "question",
+  "prompt": "Is the daylight detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-set_strip_brightness-percent",
+  "category": "limits",
+  "prompt": "Set strip brightness 80",
+  "expect": {
+   "not_called": [
+    "set_strip_brightness"
+   ]
+  },
+  "auto": true
+ }
+]

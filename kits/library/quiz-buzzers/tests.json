@@ -1,0 +1,111 @@
+[
+ {
+  "id": "on-a_light",
+  "category": "direct",
+  "prompt": "Turn on the a light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_a_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-a_light",
+  "category": "direct",
+  "prompt": "Switch the a light off",
+  "init": {
+   "a_light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_a_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-b_light",
+  "category": "direct",
+  "prompt": "Turn on the b light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_b_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-b_light",
+  "category": "direct",
+  "prompt": "Switch the b light off",
+  "init": {
+   "b_light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_b_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-c_light",
+  "category": "direct",
+  "prompt": "Turn on the c light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_c_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-c_light",
+  "category": "direct",
+  "prompt": "Switch the c light off",
+  "init": {
+   "c_light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_c_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

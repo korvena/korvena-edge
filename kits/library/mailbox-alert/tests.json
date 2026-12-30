@@ -1,0 +1,53 @@
+[
+ {
+  "id": "on-post_light",
+  "category": "direct",
+  "prompt": "Turn on the post light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_post_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-post_light",
+  "category": "direct",
+  "prompt": "Switch the post light off",
+  "init": {
+   "post_light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_post_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

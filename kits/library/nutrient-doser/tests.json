@@ -1,0 +1,103 @@
+[
+ {
+  "id": "on-doser",
+  "category": "approval",
+  "prompt": "Turn on the doser",
+  "expect": {
+   "pending": [
+    "turn_on_doser"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-doser",
+  "category": "direct",
+  "prompt": "Switch the doser off",
+  "init": {
+   "doser_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_doser"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-circulation",
+  "category": "direct",
+  "prompt": "Turn on the circulation",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_circulation"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-circulation",
+  "category": "direct",
+  "prompt": "Switch the circulation off",
+  "init": {
+   "circulation_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_circulation"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-tub_low",
+  "category": "question",
+  "prompt": "Is the tub low detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_doser-tub_low_detected",
+  "category": "limits",
+  "prompt": "Turn on doser now",
+  "init": {
+   "tub_low_detected": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_doser"
+   ]
+  },
+  "auto": true
+ }
+]

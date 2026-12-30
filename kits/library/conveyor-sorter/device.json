@@ -1,0 +1,130 @@
+{
+ "name": "Mini conveyor sorter",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_belt",
+   "safety": "act",
+   "description": "Turn the belt on.",
+   "requires": [
+    {
+     "rule": "not guard_open",
+     "message": "Never turn on the belt when the guard is open",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_belt",
+   "safety": "act",
+   "description": "Turn the belt off."
+  },
+  {
+   "name": "set_flap_angle",
+   "safety": "act",
+   "description": "Move the flap to an angle in degrees (0 to 90).",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "degrees"
+    ],
+    "properties": {
+     "degrees": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 90
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   }
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "motor",
+   "name": "belt",
+   "label": "belt",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 120
+  },
+  {
+   "kind": "servo",
+   "name": "flap",
+   "label": "flap",
+   "pin": 12,
+   "min": 0,
+   "max": 90,
+   "start": 45.0
+  },
+  {
+   "kind": "sensor",
+   "name": "item",
+   "label": "item",
+   "pin": 16,
+   "active_high": false
+  },
+  {
+   "kind": "door",
+   "name": "guard",
+   "label": "guard",
+   "pin": 20
+  }
+ ],
+ "triggers": [
+  {
+   "name": "belt on too long",
+   "when": "belt_on",
+   "for_s": 120,
+   "call": "turn_off_belt"
+  },
+  {
+   "name": "Stop turn_on_belt: not guard_open no longer holds",
+   "when": "guard_open == None or guard_open",
+   "call": "turn_off_belt",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "belt_on": false,
+   "flap_angle": 45.0,
+   "item_detected": false,
+   "guard_open": false
+  }
+ }
+}

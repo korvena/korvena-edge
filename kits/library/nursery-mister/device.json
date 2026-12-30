@@ -1,0 +1,130 @@
+{
+ "name": "Plant nursery mister",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_mist_valve",
+   "safety": "act",
+   "description": "Turn the mist valve on.",
+   "requires": [
+    {
+     "rule": "booster_on",
+     "message": "Never turn on the mist valve without the booster on",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_mist_valve",
+   "safety": "act",
+   "description": "Turn the mist valve off."
+  },
+  {
+   "name": "turn_on_booster",
+   "safety": "act",
+   "description": "Turn the booster on.",
+   "requires": [
+    {
+     "rule": "tank_empty_detected",
+     "message": "Never turn on the booster when tank empty is detected",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_booster",
+   "safety": "act",
+   "description": "Turn the booster off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "valve",
+   "name": "mist_valve",
+   "label": "mist valve",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 30
+  },
+  {
+   "kind": "pump",
+   "name": "booster",
+   "label": "booster",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 60
+  },
+  {
+   "kind": "sensor",
+   "name": "tank_empty",
+   "label": "tank empty",
+   "pin": 16,
+   "active_high": false
+  }
+ ],
+ "triggers": [
+  {
+   "name": "mist_valve on too long",
+   "when": "mist_valve_on",
+   "for_s": 30,
+   "call": "turn_off_mist_valve"
+  },
+  {
+   "name": "booster on too long",
+   "when": "booster_on",
+   "for_s": 60,
+   "call": "turn_off_booster"
+  },
+  {
+   "name": "Stop turn_on_mist_valve: booster_on no longer holds",
+   "when": "booster_on == None or not (booster_on)",
+   "call": "turn_off_mist_valve",
+   "from": "kit"
+  },
+  {
+   "name": "Stop turn_on_booster: tank_empty_detected no longer holds",
+   "when": "tank_empty_detected == None or not (tank_empty_detected)",
+   "call": "turn_off_booster",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "mist_valve_on": false,
+   "booster_on": false,
+   "tank_empty_detected": false
+  }
+ }
+}

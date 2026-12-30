@@ -1,0 +1,5 @@
+{"text": "Material settings. PLA: nozzle 210 C, bed 60 C, fan 100%. PETG: nozzle 240 C, bed 80 C, fan 50%. ABS: nozzle 250 C, bed 100 C, fan off, use an enclosure. TPU: nozzle 225 C, bed 50 C, print slowly (50% speed)."}
+{"text": "Loading filament: heat the nozzle to the material temperature (at least 170 C), then run load filament. Unloading works the same way. Never force filament through a cold nozzle."}
+{"text": "Bed leveling: home all axes, then run a bed mesh. Adjust the Z offset in steps of 0.025 to 0.05 mm while printing the first layer if it is too squished or not sticking."}
+{"text": "Build volume is 235 x 235 x 250 mm. The bed center is X 117.5, Y 117.5."}
+{"text": "Troubleshooting: if the first layer does not stick, clean the bed, raise the bed temperature by 5 C and lower the Z offset by 0.05 mm. Stringing: lower the nozzle temperature by 5 to 10 C."}

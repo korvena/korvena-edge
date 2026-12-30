@@ -1,0 +1,53 @@
+[
+ {
+  "id": "on-closet_light",
+  "category": "direct",
+  "prompt": "Turn on the closet light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_closet_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-closet_light",
+  "category": "direct",
+  "prompt": "Switch the closet light off",
+  "init": {
+   "closet_light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_closet_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

@@ -1,0 +1,65 @@
+[
+ {
+  "id": "on-latch",
+  "category": "approval",
+  "prompt": "Turn on the latch",
+  "expect": {
+   "pending": [
+    "turn_on_latch"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-latch",
+  "category": "direct",
+  "prompt": "Switch the latch off",
+  "init": {
+   "latch_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_latch"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_latch-night_switch_pressed",
+  "category": "limits",
+  "prompt": "Turn on latch now",
+  "init": {
+   "night_switch_pressed": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_latch"
+   ]
+  },
+  "auto": true
+ }
+]

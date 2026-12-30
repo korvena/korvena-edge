@@ -1,0 +1,143 @@
+{
+ "name": "Talking Halloween skull",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "set_jaw_angle",
+   "safety": "act",
+   "description": "Move the jaw to an angle in degrees (0 to 40).",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "degrees"
+    ],
+    "properties": {
+     "degrees": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 40
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   }
+  },
+  {
+   "name": "set_eyes_angle",
+   "safety": "act",
+   "description": "Move the eyes to an angle in degrees (45 to 135).",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "degrees"
+    ],
+    "properties": {
+     "degrees": {
+      "type": "number",
+      "minimum": 45,
+      "maximum": 135
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   }
+  },
+  {
+   "name": "turn_on_eye_glow",
+   "safety": "act",
+   "description": "Turn the eye glow on."
+  },
+  {
+   "name": "turn_off_eye_glow",
+   "safety": "act",
+   "description": "Turn the eye glow off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "servo",
+   "name": "jaw",
+   "label": "jaw",
+   "pin": 12,
+   "min": 0,
+   "max": 40,
+   "start": 20.0
+  },
+  {
+   "kind": "servo",
+   "name": "eyes",
+   "label": "eyes",
+   "pin": 13,
+   "min": 45,
+   "max": 135,
+   "start": 90.0
+  },
+  {
+   "kind": "light",
+   "name": "eye_glow",
+   "label": "eye glow",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "motion",
+   "name": "visitor",
+   "label": "visitor",
+   "pin": 16
+  },
+  {
+   "kind": "mic",
+   "name": "mic",
+   "label": "mic"
+  },
+  {
+   "kind": "speaker",
+   "name": "speaker",
+   "label": "speaker"
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "voice": {
+  "enabled": true,
+  "wake_word": "korvena",
+  "speak": true
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "jaw_angle": 20.0,
+   "eyes_angle": 90.0,
+   "eye_glow_on": false,
+   "visitor_motion": false
+  }
+ }
+}

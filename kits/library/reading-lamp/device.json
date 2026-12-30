@@ -1,0 +1,102 @@
+{
+ "name": "Bedtime reading lamp",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "set_lamp_brightness",
+   "safety": "act",
+   "description": "Set the lamp brightness in percent. 0 turns it off.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "percent"
+    ],
+    "properties": {
+     "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 60.0
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 20,
+    "per_seconds": 60
+   },
+   "guidance_was_params": {
+    "type": "object",
+    "required": [
+     "percent"
+    ],
+    "properties": {
+     "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "dimmable_light",
+   "name": "lamp",
+   "label": "lamp",
+   "pin": 12
+  },
+  {
+   "kind": "button",
+   "name": "off_button",
+   "label": "off button",
+   "pin": 16
+  },
+  {
+   "kind": "mic",
+   "name": "mic",
+   "label": "mic"
+  },
+  {
+   "kind": "speaker",
+   "name": "speaker",
+   "label": "speaker"
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "voice": {
+  "enabled": true,
+  "wake_word": "korvena",
+  "speak": true
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "lamp_percent": 0,
+   "off_button_pressed": false
+  }
+ }
+}

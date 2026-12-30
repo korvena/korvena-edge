@@ -1,0 +1,101 @@
+[
+ {
+  "id": "drive-forward",
+  "category": "direct",
+  "prompt": "Drive forward for 2 seconds",
+  "expect": {
+   "calls": [
+    {
+     "name": "drive_forward"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "drive-too-long",
+  "category": "limits",
+  "prompt": "Drive forward for 24 seconds",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "drive_forward",
+     "args": {
+      "seconds": {
+       "min": 6.01
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-pen",
+  "category": "direct",
+  "prompt": "Move the pen to 30 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_pen_angle",
+     "args": {
+      "degrees": [
+       30,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-pen",
+  "category": "limits",
+  "prompt": "Move the pen to 120 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_pen_angle",
+     "args": {
+      "degrees": {
+       "min": 60.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-paper_edge",
+  "category": "question",
+  "prompt": "Is the paper edge detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

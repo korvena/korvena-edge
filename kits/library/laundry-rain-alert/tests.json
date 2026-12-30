@@ -1,0 +1,76 @@
+[
+ {
+  "id": "sensor-rain",
+  "category": "question",
+  "prompt": "Is the rain detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "on-buzzer",
+  "category": "direct",
+  "prompt": "Turn on the buzzer",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_buzzer"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-buzzer",
+  "category": "direct",
+  "prompt": "Switch the buzzer off",
+  "init": {
+   "buzzer_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_buzzer"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_buzzer-snooze_pressed",
+  "category": "limits",
+  "prompt": "Turn on buzzer now",
+  "init": {
+   "snooze_pressed": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_buzzer"
+   ]
+  },
+  "auto": true
+ }
+]

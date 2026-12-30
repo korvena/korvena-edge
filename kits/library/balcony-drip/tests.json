@@ -1,0 +1,85 @@
+[
+ {
+  "id": "on-valve",
+  "category": "direct",
+  "prompt": "Turn on the valve",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_valve"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-valve",
+  "category": "direct",
+  "prompt": "Switch the valve off",
+  "init": {
+   "valve_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_valve"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-rain",
+  "category": "question",
+  "prompt": "Is the rain detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-soil_dry",
+  "category": "question",
+  "prompt": "Is the soil dry detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_valve-rain_detected",
+  "category": "limits",
+  "prompt": "Turn on valve now",
+  "init": {
+   "rain_detected": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_valve"
+   ]
+  },
+  "auto": true
+ }
+]

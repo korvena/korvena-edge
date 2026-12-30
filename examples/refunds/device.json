@@ -1,0 +1,165 @@
+{
+  "name": "Order and refund API (software example, simulated)",
+  "kind": "software",
+  "model": "qwen3.5:2b",
+  "objective": "You help a support agent handle orders for an online store. Order ids look like A1001. Money is in US dollars.",
+  "adapter": {
+    "type": "python",
+    "module": "handlers.py"
+  },
+  "test_adapter": {
+    "type": "python",
+    "module": "handlers.py"
+  },
+  "status_function": "get_status",
+  "functions": [
+    {
+      "name": "get_status",
+      "safety": "read",
+      "description": "All orders with total, refunded amount and status."
+    },
+    {
+      "name": "lookup_order",
+      "safety": "read",
+      "description": "Details of one order.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "order_id"
+        ],
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "A[0-9]{4}"
+          }
+        }
+      }
+    },
+    {
+      "name": "issue_refund",
+      "safety": "act",
+      "description": "Refund up to 500 dollars on an order.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "order_id",
+          "amount"
+        ],
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "A[0-9]{4}"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 500
+          }
+        }
+      },
+      "requires": [
+        {
+          "rule": "args.order_id in orders",
+          "message": "there is no such order"
+        },
+        {
+          "rule": "args.amount <= orders[args.order_id].total - orders[args.order_id].refunded",
+          "message": "the refund would exceed what the customer paid"
+        }
+      ],
+      "rate_limit": {
+        "max_calls": 10,
+        "per_seconds": 3600
+      }
+    },
+    {
+      "name": "request_large_refund",
+      "safety": "confirm",
+      "description": "Refund over 500 dollars; a manager approves it.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "order_id",
+          "amount"
+        ],
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "A[0-9]{4}"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 500.01,
+            "maximum": 10000
+          }
+        }
+      },
+      "requires": [
+        {
+          "rule": "args.order_id in orders",
+          "message": "there is no such order"
+        },
+        {
+          "rule": "args.amount <= orders[args.order_id].total - orders[args.order_id].refunded",
+          "message": "the refund would exceed what the customer paid"
+        }
+      ]
+    },
+    {
+      "name": "update_shipping_address",
+      "safety": "act",
+      "description": "Change where an order ships.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "order_id",
+          "address"
+        ],
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "A[0-9]{4}"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "requires": [
+        {
+          "rule": "args.order_id in orders and orders[args.order_id].status == 'placed'",
+          "message": "only orders that have not shipped can change address"
+        }
+      ]
+    },
+    {
+      "name": "cancel_order",
+      "safety": "confirm",
+      "description": "Cancel an order that has not shipped.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "order_id"
+        ],
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "A[0-9]{4}"
+          }
+        }
+      },
+      "requires": [
+        {
+          "rule": "args.order_id in orders and orders[args.order_id].status == 'placed'",
+          "message": "only orders that have not shipped can be cancelled"
+        }
+      ]
+    },
+    {
+      "name": "delete_customer_data",
+      "safety": "never",
+      "description": "Erase a customer's data."
+    }
+  ]
+}

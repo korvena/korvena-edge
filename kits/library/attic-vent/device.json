@@ -1,0 +1,133 @@
+{
+ "name": "Attic vent fan",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_fan",
+   "safety": "act",
+   "description": "Turn the fan on.",
+   "requires": [
+    {
+     "rule": "attic_c >= 25",
+     "message": "Never turn on the fan when the attic temperature is below 25",
+     "from": "guidance"
+    },
+    {
+     "rule": "not rain_detected",
+     "message": "Never turn on the fan when rain is detected",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_fan",
+   "safety": "act",
+   "description": "Turn the fan off."
+  },
+  {
+   "name": "set_louvre_angle",
+   "safety": "act",
+   "description": "Move the louvre to an angle in degrees (0 to 90).",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "degrees"
+    ],
+    "properties": {
+     "degrees": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 90
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   }
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "fan",
+   "name": "fan",
+   "label": "fan",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "servo",
+   "name": "louvre",
+   "label": "louvre",
+   "pin": 12,
+   "min": 0,
+   "max": 90,
+   "start": 45.0
+  },
+  {
+   "kind": "temperature",
+   "name": "attic",
+   "label": "attic"
+  },
+  {
+   "kind": "sensor",
+   "name": "rain",
+   "label": "rain",
+   "pin": 16,
+   "active_high": false
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "triggers": [
+  {
+   "name": "Stop turn_on_fan: attic_c >= 25 no longer holds",
+   "when": "attic_c == None or not (attic_c >= 25)",
+   "call": "turn_off_fan",
+   "from": "kit"
+  },
+  {
+   "name": "Stop turn_on_fan: not rain_detected no longer holds",
+   "when": "rain_detected == None or rain_detected",
+   "call": "turn_off_fan",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "fan_on": false,
+   "louvre_angle": 45.0,
+   "attic_c": 21.0,
+   "rain_detected": false
+  }
+ }
+}

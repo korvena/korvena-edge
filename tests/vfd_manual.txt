@@ -1,0 +1,23 @@
+VFD-200 Inverter  User Manual   Page 54
+7. Communication (Modbus RTU)
+Default: 9600 baud, 8E1, slave address 1.
+Holding registers (FC 03 / 06)
+Register  Name                 Unit   Scale  Access  Range
+40001     Run command                          R/W     0 - 1
+40002     Frequency setpoint   Hz     0.01     R/W     0 - 60.00
+40003     Acceleration time    s      0.1      R/W     0.1 to 600
+40010     Fault reset                          W
+40020     Motor nameplate current  A  x0.1     RW
+Input registers (FC 04)
+30001     Output frequency     Hz     0.01     RO
+30002     Output current       A      0.1      RO
+30005     Heatsink temperature °C     1        RO   INT16
+30008     Total run hours      h               RO   UINT32
+30012     DC bus voltage       V      FLOAT32  RO
+Coils
+00001     Forward run                          R/W
+00002     Emergency stop latch                 R/W
+Discrete inputs
+10001     Drive ready
+10003     Fault active
+See page 55 for fault codes. Firmware 1.02, released 2024.

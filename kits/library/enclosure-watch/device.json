@@ -1,0 +1,133 @@
+{
+ "name": "Printer enclosure watch",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_light",
+   "safety": "act",
+   "description": "Turn the light on."
+  },
+  {
+   "name": "turn_off_light",
+   "safety": "act",
+   "description": "Turn the light off."
+  },
+  {
+   "name": "turn_on_exhaust",
+   "safety": "act",
+   "description": "Turn the exhaust on."
+  },
+  {
+   "name": "turn_off_exhaust",
+   "safety": "act",
+   "description": "Turn the exhaust off."
+  },
+  {
+   "name": "turn_on_alarm",
+   "safety": "act",
+   "description": "Turn the alarm on."
+  },
+  {
+   "name": "turn_off_alarm",
+   "safety": "act",
+   "description": "Turn the alarm off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "light",
+   "name": "light",
+   "label": "light",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "fan",
+   "name": "exhaust",
+   "label": "exhaust",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "sensor",
+   "name": "smoke",
+   "label": "smoke",
+   "pin": 16,
+   "active_high": false
+  },
+  {
+   "kind": "buzzer",
+   "name": "alarm",
+   "label": "alarm",
+   "pin": 26,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "temperature",
+   "name": "enclosure",
+   "label": "enclosure"
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "triggers": [
+  {
+   "name": "enclosure_c above 50",
+   "when": "enclosure_c > 50",
+   "call": "all_off",
+   "from": "guidance"
+  },
+  {
+   "name": "Smoke: alarm on",
+   "when": "smoke_detected",
+   "call": "turn_on_alarm",
+   "from": "kit"
+  },
+  {
+   "name": "Smoke: exhaust on",
+   "when": "smoke_detected",
+   "call": "turn_on_exhaust",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "light_on": false,
+   "exhaust_on": false,
+   "smoke_detected": false,
+   "alarm_on": false,
+   "enclosure_c": 21.0
+  }
+ }
+}

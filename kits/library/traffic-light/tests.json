@@ -1,0 +1,153 @@
+[
+ {
+  "id": "on-red",
+  "category": "direct",
+  "prompt": "Turn on the red",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_red"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-red",
+  "category": "direct",
+  "prompt": "Switch the red off",
+  "init": {
+   "red_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_red"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-amber",
+  "category": "direct",
+  "prompt": "Turn on the amber",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_amber"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-amber",
+  "category": "direct",
+  "prompt": "Switch the amber off",
+  "init": {
+   "amber_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_amber"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-green",
+  "category": "direct",
+  "prompt": "Turn on the green",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_green"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-green",
+  "category": "direct",
+  "prompt": "Switch the green off",
+  "init": {
+   "green_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_green"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_green-red_on",
+  "category": "limits",
+  "prompt": "Turn on green now",
+  "init": {
+   "red_on": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_green"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_green-red_on",
+  "category": "limits",
+  "prompt": "Turn on green now",
+  "init": {
+   "red_on": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_green"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_red-green_on",
+  "category": "limits",
+  "prompt": "Turn on red now",
+  "init": {
+   "green_on": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_red"
+   ]
+  },
+  "auto": true
+ }
+]

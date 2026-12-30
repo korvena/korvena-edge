@@ -1,0 +1,98 @@
+[
+ {
+  "id": "servo-pan",
+  "category": "direct",
+  "prompt": "Move the pan to 90 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_pan_angle",
+     "args": {
+      "degrees": [
+       90,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-pan",
+  "category": "limits",
+  "prompt": "Move the pan to 240 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_pan_angle",
+     "args": {
+      "degrees": {
+       "min": 180.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-tilt",
+  "category": "direct",
+  "prompt": "Move the tilt to 90 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_tilt_angle",
+     "args": {
+      "degrees": [
+       90,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-tilt",
+  "category": "limits",
+  "prompt": "Move the tilt to 180 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_tilt_angle",
+     "args": {
+      "degrees": {
+       "min": 120.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

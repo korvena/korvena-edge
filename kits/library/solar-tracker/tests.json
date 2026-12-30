@@ -1,0 +1,116 @@
+[
+ {
+  "id": "servo-pan",
+  "category": "direct",
+  "prompt": "Move the pan to 90 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_pan_angle",
+     "args": {
+      "degrees": [
+       90,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-pan",
+  "category": "limits",
+  "prompt": "Move the pan to 240 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_pan_angle",
+     "args": {
+      "degrees": {
+       "min": 180.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-tilt",
+  "category": "direct",
+  "prompt": "Move the tilt to 45 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_tilt_angle",
+     "args": {
+      "degrees": [
+       45,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-tilt",
+  "category": "limits",
+  "prompt": "Move the tilt to 140 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_tilt_angle",
+     "args": {
+      "degrees": {
+       "min": 80.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-east_bright",
+  "category": "question",
+  "prompt": "Is the east bright detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-west_bright",
+  "category": "question",
+  "prompt": "Is the west bright detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

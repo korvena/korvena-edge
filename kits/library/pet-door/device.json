@@ -1,0 +1,97 @@
+{
+ "name": "Pet door latch",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_latch",
+   "safety": "confirm",
+   "description": "Turn the latch on.",
+   "requires": [
+    {
+     "rule": "not night_switch_pressed",
+     "message": "Never turn on the latch when the night switch is pressed",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_latch",
+   "safety": "act",
+   "description": "Turn the latch off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "lock",
+   "name": "latch",
+   "label": "latch",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": true,
+   "max_on_s": 30
+  },
+  {
+   "kind": "button",
+   "name": "night_switch",
+   "label": "night switch",
+   "pin": 16
+  },
+  {
+   "kind": "motion",
+   "name": "outside",
+   "label": "outside",
+   "pin": 20
+  }
+ ],
+ "triggers": [
+  {
+   "name": "latch on too long",
+   "when": "latch_on",
+   "for_s": 30,
+   "call": "turn_off_latch"
+  },
+  {
+   "name": "Stop turn_on_latch: not night_switch_pressed no longer holds",
+   "when": "night_switch_pressed == None or night_switch_pressed",
+   "call": "turn_off_latch",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "latch_on": false,
+   "night_switch_pressed": false,
+   "outside_motion": false
+  }
+ }
+}

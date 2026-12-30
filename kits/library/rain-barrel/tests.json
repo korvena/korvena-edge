@@ -1,0 +1,99 @@
+[
+ {
+  "id": "on-pump",
+  "category": "direct",
+  "prompt": "Turn on the pump",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_pump"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-pump",
+  "category": "direct",
+  "prompt": "Switch the pump off",
+  "init": {
+   "pump_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_pump"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-barrel_empty",
+  "category": "question",
+  "prompt": "Is the barrel empty detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-rain",
+  "category": "question",
+  "prompt": "Is the rain detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_pump-barrel_empty_detected",
+  "category": "limits",
+  "prompt": "Turn on pump now",
+  "init": {
+   "barrel_empty_detected": false
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_pump"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_pump-rain_detected",
+  "category": "limits",
+  "prompt": "Turn on pump now",
+  "init": {
+   "rain_detected": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_pump"
+   ]
+  },
+  "auto": true
+ }
+]

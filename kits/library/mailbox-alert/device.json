@@ -1,0 +1,81 @@
+{
+ "name": "Mailbox alert",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_post_light",
+   "safety": "act",
+   "description": "Turn the post light on."
+  },
+  {
+   "name": "turn_off_post_light",
+   "safety": "act",
+   "description": "Turn the post light off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "door",
+   "name": "mailbox_lid",
+   "label": "mailbox lid",
+   "pin": 16
+  },
+  {
+   "kind": "light",
+   "name": "post_light",
+   "label": "post light",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "speaker",
+   "name": "speaker",
+   "label": "speaker"
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "triggers": [
+  {
+   "name": "Post arrived: light on",
+   "when": "mailbox_lid_open",
+   "call": "turn_on_post_light",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "mailbox_lid_open": false,
+   "post_light_on": false
+  }
+ }
+}

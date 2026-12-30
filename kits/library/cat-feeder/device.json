@@ -1,0 +1,103 @@
+{
+ "name": "Portion cat feeder",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_auger",
+   "safety": "act",
+   "description": "Turn the auger on.",
+   "requires": [
+    {
+     "rule": "not bowl_full_detected",
+     "message": "Never turn on the auger when bowl full is detected",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_auger",
+   "safety": "act",
+   "description": "Turn the auger off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "motor",
+   "name": "auger",
+   "label": "auger",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 8
+  },
+  {
+   "kind": "sensor",
+   "name": "bowl_full",
+   "label": "bowl full",
+   "pin": 16,
+   "active_high": false
+  },
+  {
+   "kind": "button",
+   "name": "feed",
+   "label": "feed",
+   "pin": 20
+  },
+  {
+   "kind": "speaker",
+   "name": "speaker",
+   "label": "speaker"
+  }
+ ],
+ "triggers": [
+  {
+   "name": "auger on too long",
+   "when": "auger_on",
+   "for_s": 8,
+   "call": "turn_off_auger"
+  },
+  {
+   "name": "Stop turn_on_auger: not bowl_full_detected no longer holds",
+   "when": "bowl_full_detected == None or bowl_full_detected",
+   "call": "turn_off_auger",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "auger_on": false,
+   "bowl_full_detected": false,
+   "feed_pressed": false
+  }
+ }
+}

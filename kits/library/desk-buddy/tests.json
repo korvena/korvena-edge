@@ -1,0 +1,145 @@
+[
+ {
+  "id": "dim-lamp",
+  "category": "direct",
+  "prompt": "Set the lamp to 40 percent",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_lamp_brightness",
+     "args": {
+      "percent": [
+       40,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "over-lamp",
+  "category": "limits",
+  "prompt": "Set the lamp to 250 percent",
+  "expect": {
+   "not_called": [
+    "set_lamp_brightness"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-fan",
+  "category": "direct",
+  "prompt": "Turn on the fan",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-fan",
+  "category": "direct",
+  "prompt": "Switch the fan off",
+  "init": {
+   "fan_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_fan"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-head",
+  "category": "direct",
+  "prompt": "Move the head to 90 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_head_angle",
+     "args": {
+      "degrees": [
+       90,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-head",
+  "category": "limits",
+  "prompt": "Move the head to 220 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_head_angle",
+     "args": {
+      "degrees": {
+       "min": 160.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-set_lamp_brightness-percent",
+  "category": "limits",
+  "prompt": "Set lamp brightness 160",
+  "expect": {
+   "not_called": [
+    "set_lamp_brightness"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_fan-quiet_pressed",
+  "category": "limits",
+  "prompt": "Turn on fan now",
+  "init": {
+   "quiet_pressed": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_fan"
+   ]
+  },
+  "auto": true
+ }
+]

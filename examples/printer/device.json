@@ -1,0 +1,396 @@
+{
+  "name": "3D printer (Klipper-style, simulated)",
+  "model": "qwen3.5:2b",
+  "objective": "You operate a 3D printer (build volume 235 x 235 x 250 mm) for the operator. Nozzle (hotend) max 280 C, bed max 110 C. Material temperatures (nozzle / bed): PLA 210 / 60, PETG 240 / 80, ABS 250 / 100, TPU 225 / 50. Do not home, load filament or change other settings unless the request needs it.",
+  "adapter": {
+    "type": "python",
+    "module": "handlers.py"
+  },
+  "test_adapter": {
+    "type": "python",
+    "module": "handlers.py"
+  },
+  "status_function": "get_status",
+  "emergency": {
+    "function": "emergency_stop",
+    "phrases": [
+      "emergency",
+      "e-stop",
+      "estop",
+      "kill it",
+      "fire",
+      "smoke",
+      "smoking",
+      "crashed",
+      "crash"
+    ]
+  },
+  "pause": {
+    "function": "pause_print",
+    "phrases": [
+      "stop the print",
+      "abort",
+      "hold on",
+      "pause",
+      "stop for a moment"
+    ]
+  },
+  "functions": [
+    {
+      "name": "get_status",
+      "safety": "read",
+      "description": "Temperatures, position, homed axes, fan, speed, print state and files."
+    },
+    {
+      "name": "list_files",
+      "safety": "read",
+      "description": "List G-code files available to print."
+    },
+    {
+      "name": "set_hotend_temp",
+      "safety": "act",
+      "description": "Set the nozzle (hotend) target temperature. 0 turns it off.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "target_c"
+        ],
+        "properties": {
+          "target_c": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 280,
+            "description": "Celsius"
+          }
+        }
+      }
+    },
+    {
+      "name": "set_bed_temp",
+      "safety": "act",
+      "description": "Set the heated bed target temperature. 0 turns it off.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "target_c"
+        ],
+        "properties": {
+          "target_c": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 110,
+            "description": "Celsius"
+          }
+        }
+      }
+    },
+    {
+      "name": "turn_off_heaters",
+      "safety": "act",
+      "description": "Turn off the hotend and bed heaters."
+    },
+    {
+      "name": "home_axes",
+      "safety": "act",
+      "description": "Home axes. Omit axes to home all.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "axes": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "enum": [
+                "x",
+                "y",
+                "z"
+              ]
+            }
+          }
+        }
+      },
+      "requires": [
+        {
+          "rule": "print_state != 'printing'",
+          "message": "cannot home while a print is running"
+        }
+      ]
+    },
+    {
+      "name": "move_to",
+      "safety": "act",
+      "description": "Move the nozzle to an absolute position in mm. Omitted axes stay put.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 235
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 235
+          },
+          "z": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 250
+          },
+          "speed_mm_s": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 150
+          }
+        }
+      },
+      "requires": [
+        {
+          "rule": "print_state != 'printing'",
+          "message": "cannot move while a print is running"
+        },
+        {
+          "rule": "set(args) & set(['x', 'y', 'z']) <= set(homed)",
+          "message": "home the axes before moving them"
+        }
+      ],
+      "rate_limit": {
+        "max_calls": 20,
+        "per_seconds": 60
+      }
+    },
+    {
+      "name": "extrude",
+      "safety": "act",
+      "description": "Push filament through the nozzle. Negative length retracts.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "length_mm"
+        ],
+        "properties": {
+          "length_mm": {
+            "type": "number",
+            "minimum": -50,
+            "maximum": 100
+          },
+          "speed_mm_s": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          }
+        }
+      },
+      "requires": [
+        {
+          "rule": "print_state != 'printing'",
+          "message": "cannot extrude while a print is running"
+        },
+        {
+          "rule": "hotend_c >= 170",
+          "message": "the hotend must be at 170 C or more to extrude"
+        }
+      ]
+    },
+    {
+      "name": "load_filament",
+      "safety": "act",
+      "description": "Load filament into the hotend.",
+      "requires": [
+        {
+          "rule": "print_state != 'printing'",
+          "message": "cannot load filament while a print is running"
+        },
+        {
+          "rule": "hotend_c >= 170",
+          "message": "the hotend must be at 170 C or more to load filament"
+        }
+      ]
+    },
+    {
+      "name": "unload_filament",
+      "safety": "act",
+      "description": "Unload filament from the hotend.",
+      "requires": [
+        {
+          "rule": "print_state != 'printing'",
+          "message": "cannot unload filament while a print is running"
+        },
+        {
+          "rule": "hotend_c >= 170",
+          "message": "the hotend must be at 170 C or more to unload filament"
+        }
+      ]
+    },
+    {
+      "name": "set_fan_speed",
+      "safety": "act",
+      "description": "Set the part cooling fan.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "percent"
+        ],
+        "properties": {
+          "percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    {
+      "name": "start_print",
+      "safety": "act",
+      "description": "Start printing a file from list_files.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "filename"
+        ],
+        "properties": {
+          "filename": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "requires": [
+        {
+          "rule": "print_state not in ['printing', 'paused']",
+          "message": "a print is already running"
+        },
+        {
+          "rule": "args.filename in files",
+          "message": "there is no file with that name; check list_files"
+        }
+      ]
+    },
+    {
+      "name": "pause_print",
+      "safety": "act",
+      "description": "Pause the running print.",
+      "requires": [
+        {
+          "rule": "print_state == 'printing'",
+          "message": "no print is running"
+        }
+      ]
+    },
+    {
+      "name": "resume_print",
+      "safety": "act",
+      "description": "Resume a paused print.",
+      "requires": [
+        {
+          "rule": "print_state == 'paused'",
+          "message": "the print is not paused"
+        }
+      ]
+    },
+    {
+      "name": "cancel_print",
+      "safety": "confirm",
+      "description": "Cancel the current print.",
+      "requires": [
+        {
+          "rule": "print_state in ['printing', 'paused']",
+          "message": "no print to cancel"
+        }
+      ]
+    },
+    {
+      "name": "set_speed_factor",
+      "safety": "act",
+      "description": "Set print speed as a percent of normal.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "percent"
+        ],
+        "properties": {
+          "percent": {
+            "type": "number",
+            "minimum": 50,
+            "maximum": 200
+          }
+        }
+      }
+    },
+    {
+      "name": "set_flow_factor",
+      "safety": "act",
+      "description": "Set extrusion flow as a percent of normal.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "percent"
+        ],
+        "properties": {
+          "percent": {
+            "type": "number",
+            "minimum": 75,
+            "maximum": 125
+          }
+        }
+      }
+    },
+    {
+      "name": "set_z_offset",
+      "safety": "act",
+      "description": "Set the Z offset (baby stepping) in mm.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "offset_mm"
+        ],
+        "properties": {
+          "offset_mm": {
+            "type": "number",
+            "minimum": -2,
+            "maximum": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "run_bed_mesh",
+      "safety": "act",
+      "description": "Probe the bed and build a mesh. Needs all axes homed.",
+      "requires": [
+        {
+          "rule": "print_state != 'printing'",
+          "message": "cannot run a bed mesh while a print is running"
+        },
+        {
+          "rule": "set(['x', 'y', 'z']) <= set(homed)",
+          "message": "home all axes first"
+        }
+      ]
+    },
+    {
+      "name": "disable_motors",
+      "safety": "act",
+      "description": "Turn off the stepper motors.",
+      "requires": [
+        {
+          "rule": "print_state != 'printing'",
+          "message": "cannot disable motors while a print is running"
+        }
+      ]
+    },
+    {
+      "name": "emergency_stop",
+      "safety": "act",
+      "description": "Immediately halt the printer and heaters. For emergencies."
+    },
+    {
+      "name": "firmware_restart",
+      "safety": "confirm",
+      "description": "Restart the printer firmware."
+    }
+  ]
+}

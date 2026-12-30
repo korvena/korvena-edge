@@ -1,0 +1,124 @@
+{
+ "name": "Front door greeter",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_porch_light",
+   "safety": "act",
+   "description": "Turn the porch light on."
+  },
+  {
+   "name": "turn_off_porch_light",
+   "safety": "act",
+   "description": "Turn the porch light off."
+  },
+  {
+   "name": "turn_on_chime",
+   "safety": "act",
+   "description": "Turn the chime on.",
+   "requires": [
+    {
+     "rule": "not front_door_open",
+     "message": "Never turn on the chime when the front door is open",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_chime",
+   "safety": "act",
+   "description": "Turn the chime off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "door",
+   "name": "front_door",
+   "label": "front door",
+   "pin": 16
+  },
+  {
+   "kind": "motion",
+   "name": "porch",
+   "label": "porch",
+   "pin": 20
+  },
+  {
+   "kind": "light",
+   "name": "porch_light",
+   "label": "porch light",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "buzzer",
+   "name": "chime",
+   "label": "chime",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "mic",
+   "name": "mic",
+   "label": "mic"
+  },
+  {
+   "kind": "speaker",
+   "name": "speaker",
+   "label": "speaker"
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "voice": {
+  "enabled": true,
+  "wake_word": "korvena",
+  "speak": true
+ },
+ "triggers": [
+  {
+   "name": "Stop turn_on_chime: not front_door_open no longer holds",
+   "when": "front_door_open == None or front_door_open",
+   "call": "turn_off_chime",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "front_door_open": false,
+   "porch_motion": false,
+   "porch_light_on": false,
+   "chime_on": false
+  }
+ }
+}

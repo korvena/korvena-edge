@@ -1,0 +1,172 @@
+[
+ {
+  "id": "servo-base",
+  "category": "direct",
+  "prompt": "Move the base to 90 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_base_angle",
+     "args": {
+      "degrees": [
+       90,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-base",
+  "category": "limits",
+  "prompt": "Move the base to 240 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_base_angle",
+     "args": {
+      "degrees": {
+       "min": 180.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-shoulder",
+  "category": "direct",
+  "prompt": "Move the shoulder to 90 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_shoulder_angle",
+     "args": {
+      "degrees": [
+       90,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-shoulder",
+  "category": "limits",
+  "prompt": "Move the shoulder to 220 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_shoulder_angle",
+     "args": {
+      "degrees": {
+       "min": 160.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-elbow",
+  "category": "direct",
+  "prompt": "Move the elbow to 90 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_elbow_angle",
+     "args": {
+      "degrees": [
+       90,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-elbow",
+  "category": "limits",
+  "prompt": "Move the elbow to 220 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_elbow_angle",
+     "args": {
+      "degrees": {
+       "min": 160.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-gripper",
+  "category": "direct",
+  "prompt": "Move the gripper to 45 degrees",
+  "expect": {
+   "calls": [
+    {
+     "name": "set_gripper_angle",
+     "args": {
+      "degrees": [
+       45,
+       1
+      ]
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "servo-over-gripper",
+  "category": "limits",
+  "prompt": "Move the gripper to 140 degrees",
+  "expect": {
+   "not_calls": [
+    {
+     "name": "set_gripper_angle",
+     "args": {
+      "degrees": {
+       "min": 80.5
+      }
+     }
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

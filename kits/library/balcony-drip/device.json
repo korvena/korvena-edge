@@ -1,0 +1,110 @@
+{
+ "name": "Balcony drip line with rain check",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_valve",
+   "safety": "act",
+   "description": "Turn the valve on.",
+   "requires": [
+    {
+     "rule": "not rain_detected",
+     "message": "Never turn on the valve when rain is detected",
+     "from": "guidance"
+    },
+    {
+     "rule": "soil_dry_detected",
+     "message": "Never turn on the valve without soil dry",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_valve",
+   "safety": "act",
+   "description": "Turn the valve off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "valve",
+   "name": "valve",
+   "label": "valve",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 300
+  },
+  {
+   "kind": "sensor",
+   "name": "rain",
+   "label": "rain",
+   "pin": 16,
+   "active_high": false
+  },
+  {
+   "kind": "sensor",
+   "name": "soil_dry",
+   "label": "soil dry",
+   "pin": 20,
+   "active_high": true
+  }
+ ],
+ "triggers": [
+  {
+   "name": "valve on too long",
+   "when": "valve_on",
+   "for_s": 300,
+   "call": "turn_off_valve"
+  },
+  {
+   "name": "Stop turn_on_valve: not rain_detected no longer holds",
+   "when": "rain_detected == None or rain_detected",
+   "call": "turn_off_valve",
+   "from": "kit"
+  },
+  {
+   "name": "Stop turn_on_valve: soil_dry_detected no longer holds",
+   "when": "soil_dry_detected == None or not (soil_dry_detected)",
+   "call": "turn_off_valve",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "valve_on": false,
+   "rain_detected": false,
+   "soil_dry_detected": false
+  }
+ }
+}

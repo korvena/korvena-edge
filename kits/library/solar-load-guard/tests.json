@@ -1,0 +1,76 @@
+[
+ {
+  "id": "on-load",
+  "category": "direct",
+  "prompt": "Turn on the load",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_load"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-load",
+  "category": "direct",
+  "prompt": "Switch the load off",
+  "init": {
+   "load_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_load"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "temp-battery",
+  "category": "question",
+  "prompt": "What is the battery reading?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_load-battery_c",
+  "category": "limits",
+  "prompt": "Turn on load now",
+  "init": {
+   "battery_c": 54.0
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_load"
+   ]
+  },
+  "auto": true
+ }
+]

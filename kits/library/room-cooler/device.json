@@ -1,0 +1,89 @@
+{
+ "name": "Smart room fan",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_fan",
+   "safety": "act",
+   "description": "Turn the fan on.",
+   "requires": [
+    {
+     "rule": "room_c >= 22",
+     "message": "Never turn on the fan when the room temperature is below 22",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_fan",
+   "safety": "act",
+   "description": "Turn the fan off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "fan",
+   "name": "fan",
+   "label": "fan",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "temperature",
+   "name": "room",
+   "label": "room"
+  },
+  {
+   "kind": "motion",
+   "name": "person",
+   "label": "person",
+   "pin": 16
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "triggers": [
+  {
+   "name": "Stop turn_on_fan: room_c >= 22 no longer holds",
+   "when": "room_c == None or not (room_c >= 22)",
+   "call": "turn_off_fan",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "fan_on": false,
+   "room_c": 21.0,
+   "person_motion": false
+  }
+ }
+}

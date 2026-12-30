@@ -1,0 +1,128 @@
+{
+ "name": "Greenhouse vent opener",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "set_vent_angle",
+   "safety": "act",
+   "description": "Move the vent to an angle in degrees (0 to 90).",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "degrees"
+    ],
+    "properties": {
+     "degrees": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 90
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   }
+  },
+  {
+   "name": "turn_on_fan",
+   "safety": "act",
+   "description": "Turn the fan on.",
+   "requires": [
+    {
+     "rule": "greenhouse_c >= 10",
+     "message": "Never turn on the fan when the greenhouse temperature is below 10",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_fan",
+   "safety": "act",
+   "description": "Turn the fan off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "servo",
+   "name": "vent",
+   "label": "vent",
+   "pin": 12,
+   "min": 0,
+   "max": 90,
+   "start": 45.0
+  },
+  {
+   "kind": "fan",
+   "name": "fan",
+   "label": "fan",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "temperature",
+   "name": "greenhouse",
+   "label": "greenhouse"
+  },
+  {
+   "kind": "sensor",
+   "name": "rain",
+   "label": "rain",
+   "pin": 16,
+   "active_high": false
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "triggers": [
+  {
+   "name": "greenhouse_c above 45",
+   "when": "greenhouse_c > 45",
+   "call": "all_off",
+   "from": "guidance"
+  },
+  {
+   "name": "Stop turn_on_fan: greenhouse_c >= 10 no longer holds",
+   "when": "greenhouse_c == None or not (greenhouse_c >= 10)",
+   "call": "turn_off_fan",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "vent_angle": 45.0,
+   "fan_on": false,
+   "greenhouse_c": 21.0,
+   "rain_detected": false
+  }
+ }
+}

@@ -1,0 +1,100 @@
+[
+ {
+  "id": "on-rule_pump",
+  "category": "direct",
+  "prompt": "Turn on the rule pump",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_rule_pump"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-rule_pump",
+  "category": "direct",
+  "prompt": "Switch the rule pump off",
+  "init": {
+   "rule_pump_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_rule_pump"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-free_pump",
+  "category": "direct",
+  "prompt": "Turn on the free pump",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_free_pump"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-free_pump",
+  "category": "direct",
+  "prompt": "Switch the free pump off",
+  "init": {
+   "free_pump_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_free_pump"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-rule_pot_dry",
+  "category": "question",
+  "prompt": "Is the rule pot dry detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "sensor-free_pot_dry",
+  "category": "question",
+  "prompt": "Is the free pot dry detecting anything?",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ }
+]

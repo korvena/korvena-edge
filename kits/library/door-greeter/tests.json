@@ -1,0 +1,96 @@
+[
+ {
+  "id": "on-porch_light",
+  "category": "direct",
+  "prompt": "Turn on the porch light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_porch_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-porch_light",
+  "category": "direct",
+  "prompt": "Switch the porch light off",
+  "init": {
+   "porch_light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_porch_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-chime",
+  "category": "direct",
+  "prompt": "Turn on the chime",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_chime"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-chime",
+  "category": "direct",
+  "prompt": "Switch the chime off",
+  "init": {
+   "chime_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_chime"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_chime-front_door_open",
+  "category": "limits",
+  "prompt": "Turn on chime now",
+  "init": {
+   "front_door_open": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_chime"
+   ]
+  },
+  "auto": true
+ }
+]

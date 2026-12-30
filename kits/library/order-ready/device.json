@@ -1,0 +1,136 @@
+{
+ "name": "Order ready lights",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_ready_light",
+   "safety": "act",
+   "description": "Turn the ready light on.",
+   "requires": [
+    {
+     "rule": "not wait_light_on",
+     "message": "Never turn on the ready light when the wait light is on",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_ready_light",
+   "safety": "act",
+   "description": "Turn the ready light off."
+  },
+  {
+   "name": "turn_on_wait_light",
+   "safety": "act",
+   "description": "Turn the wait light on."
+  },
+  {
+   "name": "turn_off_wait_light",
+   "safety": "act",
+   "description": "Turn the wait light off."
+  },
+  {
+   "name": "turn_on_buzzer",
+   "safety": "act",
+   "description": "Turn the buzzer on."
+  },
+  {
+   "name": "turn_off_buzzer",
+   "safety": "act",
+   "description": "Turn the buzzer off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "light",
+   "name": "ready_light",
+   "label": "ready light",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "light",
+   "name": "wait_light",
+   "label": "wait light",
+   "pin": 25,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "buzzer",
+   "name": "buzzer",
+   "label": "buzzer",
+   "pin": 26,
+   "active_high": true,
+   "needs_approval": false
+  },
+  {
+   "kind": "button",
+   "name": "served",
+   "label": "served",
+   "pin": 16
+  },
+  {
+   "kind": "mic",
+   "name": "mic",
+   "label": "mic"
+  },
+  {
+   "kind": "speaker",
+   "name": "speaker",
+   "label": "speaker"
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "voice": {
+  "enabled": true,
+  "wake_word": "korvena",
+  "speak": true
+ },
+ "triggers": [
+  {
+   "name": "Stop turn_on_ready_light: not wait_light_on no longer holds",
+   "when": "wait_light_on == None or wait_light_on",
+   "call": "turn_off_ready_light",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "ready_light_on": false,
+   "wait_light_on": false,
+   "buzzer_on": false,
+   "served_pressed": false
+  }
+ }
+}

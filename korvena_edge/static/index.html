@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Korvena Edge</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#262b36; --text:#e6e8ee; --dim:#8b93a7; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#6ea8fe; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; }
+  header .dim { color:var(--dim); }
+  #stop { margin-left:auto; background:var(--bad); color:#fff; border:0; border-radius:8px; padding:12px 22px; font-weight:700; font-size:15px; cursor:pointer; }
+  main { display:grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap:12px; padding:12px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #chat { height:46vh; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+  .msg { padding:8px 10px; border-radius:8px; max-width:92%; white-space:pre-wrap; }
+  .me { align-self:flex-end; background:#1f3a5f; }
+  .bot { align-self:flex-start; background:#20242d; }
+  .call { font:12px ui-monospace, Menlo, monospace; color:var(--dim); }
+  .anomaly { color:var(--bad); } .normal_again { color:var(--ok); }
+  table.bl { width:100%; border-collapse:collapse; font-size:13px; } table.bl td { padding:2px 4px; border-top:1px solid #2a3140; }
+  .ok { color:var(--ok); } .blocked, .invalid, .device_error, .rejected { color:var(--bad); } .queued { color:var(--warn); }
+  form { display:flex; gap:8px; margin-top:8px; }
+  #connect { margin:12px 12px 0; } #connect .head { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  #connect table { width:100%; border-collapse:collapse; } #connect td { padding:4px; border-top:1px solid var(--line); vertical-align:middle; }
+  #connect td input, #connect td select { width:100%; } #connect .n { width:90px; flex:none; }
+  select { background:#0d0f13; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px; font:inherit; }
+  input, textarea { flex:1; background:#0d0f13; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit; }
+  button { background:#2a3140; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 12px; cursor:pointer; }
+  button.primary { background:var(--acc); color:#08101f; border:0; font-weight:600; }
+  .kv { display:grid; grid-template-columns:max-content 1fr; gap:3px 14px; font:12px ui-monospace, Menlo, monospace; max-height:28vh; overflow:auto; }
+  .kv .k { color:#9aa3ad; }
+  pre { margin:0; font:12px ui-monospace, Menlo, monospace; white-space:pre-wrap; max-height:28vh; overflow:auto; }
+  .fn { border-top:1px solid var(--line); padding:6px 0; }
+  .tag { font-size:11px; border-radius:4px; padding:1px 6px; margin-left:6px; background:#2a3140; }
+  .tag.act { background:#2f3b25; } .tag.confirm { background:#4a3a12; } .tag.never { background:#4b1d1d; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0; } .fn .row input { min-width:110px; }
+  #tokenbar { display:none; padding:10px 16px; background:#3a2a0a; }
+  #setup { margin:12px 12px 0; }
+  #setup .head { display:flex; align-items:center; gap:10px; }
+  #setup .head b { font-size:15px; }
+  #setup .bar { flex:1; max-width:220px; height:6px; background:#262b36; border-radius:3px; overflow:hidden; }
+  #setup .bar i { display:block; height:100%; background:var(--ok); }
+  .step { display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+  .step .mark { width:20px; flex:none; text-align:center; font-weight:700; }
+  .step.ok .mark { color:var(--ok); } .step.todo .mark { color:var(--warn); } .step.fail .mark { color:var(--bad); } .step.running .mark { color:var(--acc); }
+  .step .what { flex:1; } .step .detail { color:var(--dim); }
+</style>
+</head>
+<body>
+<div id="tokenbar"><form id="tokform"><input id="tok" placeholder="Access code: the installer showed it at the end (also: sudo cat /etc/korvena-edge/env)" autocomplete="off"><button class="primary">Save</button></form></div>
+<div id="simbar" style="display:none;padding:8px 16px;background:#4a3a12;font-weight:600">Simulated: nothing real moves or changes, so it is safe to try everything. <a href="#" onclick="openConnect();return false" style="color:inherit">Connect it</a> when you are ready.</div>
+<header>
+  <h1 id="name">Korvena Edge</h1><span class="dim" id="model"></span>
+  <button id="stop" title="Sends the device's emergency function directly, without the model">STOP</button>
+</header>
+<section id="setup" style="display:none">
+  <div class="head"><b id="setup-title">Setup</b><span class="bar"><i id="setup-bar" style="width:0"></i></span><span class="dim" id="setup-count"></span><button id="setup-toggle" style="margin-left:auto">Hide</button></div>
+  <div id="setup-items"></div>
+</section>
+<section id="connect" style="display:none"></section>
+<main>
+  <div>
+    <section>
+      <h2>Talk to the device</h2>
+      <div id="chat"></div>
+      <p class="dim" style="font-size:12px;margin:4px 0">You are talking to an AI. It can be wrong; the board checks every action it asks for against the machine's limits.</p>
+      <form id="say"><input id="msg" placeholder="e.g. preheat for PLA" autocomplete="off"><button class="primary">Send</button><button type="button" id="reset">New chat</button></form>
+      <p class="dim" style="margin:6px 0 0;font-size:12px">Teach it with "remember: ...", or say "no, ..." right after it acts to correct it.</p>
+    </section>
+    <section id="pending-box" style="margin-top:12px;display:none">
+      <h2>Waiting for approval</h2>
+      <div id="pending" class="dim">Nothing waiting.</div>
+    </section>
+    <section id="memory-box" style="margin-top:12px;display:none">
+      <h2>What operators taught it</h2>
+      <div id="memory" class="dim">Nothing yet. Say "remember: ..." or correct it with "no, ..." right after it acts.</div>
+    </section>
+    <section style="margin-top:12px">
+      <h2 title="Every action, allowed or refused">What it did</h2>
+      <pre id="log"></pre>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>Live status</h2>
+      <div id="status" class="kv">...</div>
+      <div id="simread" class="row" style="display:none;margin-top:8px">
+        <span class="dim">Try a reading (simulator):</span>
+        <select id="simfield"></select>
+        <input id="simvalue" type="number" step="any" style="width:90px">
+        <button onclick="setReading()">Set</button>
+        <span id="simmsg" class="dim"></span>
+      </div>
+    </section>
+    <section id="normal" style="margin-top:12px;display:none">
+      <h2>Normal behaviour (learned on this device)</h2>
+      <div id="baseline" class="dim">...</div>
+    </section>
+    <section style="margin-top:12px">
+      <h2 title="Try one yourself: the same safety checks still apply">Actions</h2>
+      <div id="fns"></div>
+    </section>
+    <section id="agents-box" style="margin-top:12px;display:none">
+      <details><summary class="dim">Use it from Claude, Cursor or other agents (MCP)</summary><div id="agents"></div></details>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const tokenKey = "korvena-edge-token";
+function hdrs() { const t = localStorage.getItem(tokenKey); return Object.assign({"Content-Type":"application/json"}, t ? {Authorization:"Bearer " + t} : {}); }
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {headers: hdrs()} : {method:"POST", headers: hdrs(), body: JSON.stringify(body)});
+  if (r.status === 401) { $("#tokenbar").style.display = "block"; throw new Error("token required"); }
+  return r.json();
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function add(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; $("#chat").appendChild(d); $("#chat").scrollTop = 1e9; }
+function callLine(c) { return `<div class="call"><span class="${c.outcome}">${c.outcome}</span> ${esc(c.name)}(${esc(JSON.stringify(c.args || {}))})</div>`; }
+
+$("#tokform").onsubmit = (e) => { e.preventDefault(); localStorage.setItem(tokenKey, $("#tok").value.trim()); $("#tokenbar").style.display = "none"; boot(); };
+$("#stop").onclick = async () => { const r = await (await fetch("/api/stop", {method:"POST"})).json(); add("bot", `<b>${esc(r.message)}</b>`); refresh(); loadSetup(); };
+$("#reset").onclick = async () => { await api("/api/reset", {}); $("#chat").innerHTML = ""; };
+$("#say").onsubmit = async (e) => {
+  e.preventDefault(); const m = $("#msg").value.trim(); if (!m) return; $("#msg").value = "";
+  add("me", esc(m)); add("bot", '<span class="dim">thinking...</span>'); const wait = $("#chat").lastChild;
+  try {
+    const r = await api("/api/chat", {message: m});
+    wait.innerHTML = r.error ? `<span class="bad">${esc(r.error)}</span>` :
+      (r.calls || []).map(callLine).join("") + esc(r.reply || "") + `<div class="call">${r.wall_s ? r.wall_s.toFixed(1) + " s" : ""}${r.emergency ? " · emergency path, model skipped" : ""}</div>`;
+  } catch (err) { wait.textContent = String(err); }
+  refresh();
+};
+// One readable line per reading: {x: 0, y: 0} -> "x 0, y 0", [] -> "none".
+function showValue(v) {
+  if (v === null || v === undefined) return "none";
+  if (Array.isArray(v)) return v.length ? v.map(showValue).join(", ") : "none";
+  if (typeof v === "object") return Object.entries(v).map(([k, x]) => `${k} ${showValue(x)}`).join(", ");
+  return String(v);
+}
+async function refresh() {
+  try {
+    const [s, l, p] = await Promise.all([api("/api/status"), api("/api/log"), api("/api/pending")]);
+    if (s.error) $("#status").textContent = "Status unavailable: " + s.error;
+    else $("#status").innerHTML = Object.entries(s.status || {}).map(([k, v]) => `<span class="k">${esc(k)}</span><span>${esc(showValue(v))}</span>`).join("");
+    $("#log").innerHTML = l.log.slice().reverse().map(e => `${new Date(e.ts*1000).toLocaleTimeString()} <span class="${e.outcome || e.kind}">${e.outcome || e.kind}</span> ${esc(e.name)}(${esc(JSON.stringify(e.args||{}))}) ${esc(e.message||"")} <span class="dim">[${esc(e.source)}]</span>`).join("\n");
+    $("#pending").innerHTML = p.pending.length ? p.pending.map(x => `<div class="row"><b>#${x.id}</b> ${esc(x.name)}(${esc(JSON.stringify(x.args))})<button class="primary" onclick="decide(${x.id},'approve')">Approve</button><button onclick="decide(${x.id},'reject')">Reject</button></div>`).join("") : "Nothing waiting.";
+    $("#pending-box").style.display = p.pending.length ? "" : "none";
+    if (hasBaseline) renderBaseline(await api("/api/baseline"));
+    const mem = await api("/api/memory");
+    $("#memory-box").style.display = mem.notes && mem.notes.length ? "" : "none";
+    if (mem.notes && mem.notes.length) $("#memory").innerHTML = mem.notes.slice(0, 20).map(n => `<div class="row"><span class="tag">${esc(n.kind)}</span> ${esc(n.shown_as)} <button onclick="forget(${n.id})">Forget</button></div>`).join("");
+    else if (mem.notes) $("#memory").textContent = 'Nothing yet. Say "remember: ..." or correct it with "no, ..." right after it acts.';
+  } catch (e) {}
+}
+let setupPick = localStorage.getItem("korvena-edge-setup"), setupOpen = true, setupTimer = null;
+const MARK = {ok: "✓", todo: "○", fail: "✕", running: "…"};
+function renderSetup(c) {
+  $("#setup").style.display = "";
+  setupOpen = setupPick ? setupPick === "open" : !c.ready;  // folds away by itself once everything is done
+  $("#setup-title").textContent = c.ready ? "Ready" : "Setup";
+  $("#setup-count").textContent = `${c.done} of ${c.total} done`;
+  $("#setup-bar").style.width = Math.round(100 * c.done / Math.max(1, c.total)) + "%";
+  $("#setup-toggle").textContent = setupOpen ? "Hide" : "Show";
+  $("#setup-items").style.display = setupOpen ? "" : "none";
+  $("#setup-items").innerHTML = c.items.map(i => `<div class="step ${i.level}"><span class="mark">${MARK[i.level] || ""}</span><div class="what" title="${i.level === "ok" ? esc(i.detail || "") : ""}"><div>${esc(i.title)}</div>${i.detail && i.level !== "ok" ? `<div class="detail">${esc(i.detail)}</div>` : ""}</div>${
+    i.action === "connect" ? `<div><button class="${i.level === "ok" ? "" : "primary"}" onclick="openConnect()">${i.level === "ok" ? "Change" : /service/.test(i.title) ? "Connect your software" : "Connect your machine"}</button></div>` :
+    i.action === "run_tests" && i.level !== "running" ? `<div><button class="${i.level === "ok" ? "" : "primary"}" onclick="runTests()">${i.level === "ok" ? "Run again" : "Run the tests"}</button></div>` : ""}</div>`).join("");
+  const running = c.items.some(i => i.level === "running");
+  clearTimeout(setupTimer); setupTimer = setTimeout(loadSetup, running ? 2000 : 15000);
+}
+// ---- Connect your machine: look for readings (read-only), pick them, try, use
+let conn = null, connTimer = null, connTry = "", connDraft = null, connManual = null, connManualText = "";
+const v = id => (document.getElementById(id) || {}).value;
+async function loadInfo() { try { const info = await api("/api/info"); $("#simbar").style.display = info.simulated ? "block" : "none"; } catch (e) {} }
+async function openConnect() { $("#connect").style.display = ""; await loadConnect(); $("#connect").scrollIntoView({behavior: "smooth"}); }
+async function loadConnect() { try { if (conn) connDraft = grab(); conn = await api("/api/connect"); renderConnect(); } catch (e) { $("#connect").innerHTML = `<div class="bad">${esc(String(e))}</div>`; } }
+// Plain names for the four Modbus tables (the manual's words stay in the legend).
+const TPLAIN = {coil: "switch", discrete: "on/off input", holding: "setting", input: "reading"};
+const plainKey = x => /^(coil|di|hr|ir)_\d+$/.test(x.key) || x.key === `${x.table} ${x.address}` ? `${TPLAIN[x.table] || x.table} ${x.address}`
+  : String(x.key).replace(/\((coil|discrete|holding|input) (\d+)\)$/, (m, t, a) => `(${TPLAIN[t]} ${a})`);
+function found() {
+  const out = (conn.scan.state === "done" ? conn.scan.values : []).map(x => ({...x}));
+  for (const r of (connManual || {}).registers || []) if (!out.some(x => x.table === r.table && x.address === r.address)) out.push({key: r.key, table: r.table, address: r.address, value: "from the manual"});
+  const saved = ((conn.adapter || {}).functions || {})[conn.status_function];
+  for (const r of Object.values((saved || {}).read || {})) if (!out.some(x => x.table === r.table && x.address === r.address)) out.push({key: `${r.table} ${r.address}`, table: r.table, address: r.address, value: "?"});
+  return out;
+}
+function renderConnect() {
+  const c = conn, s = c.scan || {}, a = c.adapter || {}, saved = a.functions || {};
+  const read = {...((saved[c.status_function] || {}).read || {}), ...((connDraft || {}).read || {})};
+  const fns = {...saved, ...Object.fromEntries(Object.entries((connDraft || {}).commands || {}).map(([k, w]) => [k, {write: w.table, address: w.address, value: w.value, scale: w.scale, line: w.line}]))};
+  const kind = v("c-type") || (a.type === "modbus-rtu" ? "modbus-rtu" : a.type === "http" || (!a.type && c.software) ? "http" : "modbus");
+  if (kind === "http") return renderSoftware(c, a);
+  const keep = {host: v("c-host") ?? a.host ?? "", port: v("c-port") ?? (a.type === "modbus" && a.port !== 502 ? a.port : "") ?? "", unit: v("c-unit") ?? (a.unit ?? "")};
+  const vals = found(), canMap = vals.length > 0;
+  const src = x => x && x.line ? `<div class="dim" title="check this against the manual">manual: ${esc(x.line)}</div>` : "";
+  const fieldRow = f => { const r = read[f.name] || {}, cur = r.table ? `${r.table}:${r.address}` : "";
+    return `<tr><td><b>${esc(f.name)}</b><div class="dim">simulated: ${esc(JSON.stringify(f.value))}</div>${src(r)}</td><td><select id="r-${esc(f.name)}"><option value="">not connected</option>${vals.map(x => `<option value="${x.table}:${x.address}" ${cur === `${x.table}:${x.address}` ? "selected" : ""}>${esc(plainKey(x))} = ${esc(String(x.value))}</option>`).join("")}</select></td>
+    ${f.kind === "bool" ? `<td class="n"></td><td class="n"><input type="checkbox" id="rn-${esc(f.name)}" hidden></td>` : `<td class="n"><input id="rs-${esc(f.name)}" placeholder="1" value="${r.scale ?? ""}" title="If the machine counts in tenths, put 0.1: then 215 reads as 21.5"></td><td class="n" style="white-space:nowrap"><label class="dim"><input type="checkbox" id="rn-${esc(f.name)}" ${r.signed ? "checked" : ""}> can go below 0</label></td>`}</tr>`; };
+  const cmdRow = f => { const w = fns[f.name] || {};
+    return `<tr><td><b>${esc(f.name)}</b>${f.emergency ? '<span class="tag never">emergency stop</span>' : ""}<div class="dim">${esc(f.description)}</div>${src(w)}</td>
+    <td><select id="ct-${f.name}"><option value="">not connected</option><option value="coil" ${w.write === "coil" ? "selected" : ""}>switch (on/off)</option><option value="holding" ${w.write === "holding" ? "selected" : ""}>setting (a number)</option></select></td>
+    <td class="n"><input id="ca-${f.name}" placeholder="number" title="The number the manual gives for it" value="${w.address ?? ""}"></td>
+    <td class="n"><input id="cs-${f.name}" placeholder="1" value="${w.scale ?? ""}" title="If the machine counts in tenths, put 0.1: then 12.5 is sent as 125"></td>
+    <td><input id="cv-${f.name}" list="cp-${f.name}" placeholder="${f.params.length ? "value: " + esc(f.params.join(" or ")) : "value (on, or a number)"}" value="${esc(w.value === undefined ? "" : String(w.value))}"><datalist id="cp-${f.name}">${f.params.map(p => `<option value="${esc(p)}">`).join("")}<option value="true"><option value="false"></datalist></td></tr>`; };
+  $("#connect").innerHTML = `<div class="head"><b>Connect your machine</b><span class="dim">Modbus over the network or RS-485</span><button style="margin-left:auto" onclick="$('#connect').style.display='none'">Close</button></div>
+  ${c.connected ? `<div class="row"><span class="ok">● Connected: ${esc(c.connected)}</span><button onclick="disconnectMachine()">Back to the simulated machine</button></div>` : ""}
+  <div class="dim" style="margin-bottom:6px">Most industrial machines (PLCs, drives, controllers) talk "Modbus". Not sure about yours? Look for "Modbus" in its manual, or ask whoever installed it for the machine's network address.</div>
+  <div class="dim">1. Where is it? Looking only reads: nothing on the machine changes.</div>
+  <div class="row">${typePick(kind)}
+  ${kind === "modbus" ? `<input id="c-host" placeholder="Machine address, for example 192.168.1.50" value="${esc(String(keep.host))}"><input id="c-port" class="n" placeholder="port 502" value="${esc(String(keep.port))}">`
+    : (c.ports.length ? `<select id="c-serial">${c.ports.map(p => `<option ${p === a.port ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>` : `<span class="bad">No serial adapter found. Plug in the USB RS-485 adapter and press Look again.</span>`)}
+  <input id="c-unit" class="n" placeholder="${kind === "modbus" ? "device no. 1" : "device no.: find"}" title="The machine's Modbus number (unit id). Usually 1; leave empty if unsure" value="${esc(String(keep.unit))}"><button class="primary" onclick="scanMachine()" ${s.state === "running" ? "disabled" : ""}>${s.state === "done" ? "Look again" : "Look for readings"}</button></div>
+  <div class="${s.state === "fail" ? "bad" : "dim"}">${esc(s.message || "")}</div>
+  <details style="margin-top:8px" ${connManual ? "open" : ""}><summary class="dim">Have the manual? Paste its Modbus table (the list of numbers and names) and the readings and commands are filled in for you</summary>
+  <textarea id="c-manual" rows="5" style="width:100%;margin-top:6px" placeholder="Copy the Modbus register map from the manual (PDF or web page) and paste it here, for example:&#10;40001  Motor speed  rpm  0.1  R/W  0 - 3000&#10;Coil 0  Emergency stop  R/W">${esc(connManualText)}</textarea>
+  <div class="row"><button onclick="fromManual()">Fill in from the manual</button><label class="dim">or a text file <input type="file" accept=".txt,.csv,.md" onchange="manualFile(this)"></label></div>
+  ${connManual ? `<div class="dim">${esc(connManual.summary)}</div>` : ""}</details>
+  ${canMap ? `<div class="dim" style="margin-top:10px">2. Which value is each reading? Tip: change something on the machine by hand and press Look again to see which value moved.</div>
+  <div class="dim">Switches and on/off inputs are yes or no; settings and readings are numbers. (Manuals call them coils, discrete inputs, holding registers and input registers.)</div>
+  <table><tr class="dim"><td>Reading</td><td>Value on the machine</td><td class="n" title="If the machine counts in tenths, put 0.1">Counts in steps of</td><td></td></tr>${c.fields.map(fieldRow).join("")}</table>
+  <div class="dim" style="margin-top:10px">3. What does each command write? Find the addresses in the machine's manual. Leave a command not connected and the AI cannot use it.</div>
+  <table><tr class="dim"><td>Command</td><td>Kind</td><td class="n">Number in the manual</td><td class="n">Counts in steps of</td><td>What to send</td></tr>${c.commands.map(cmdRow).join("")}</table>
+  <div class="row" style="margin-top:10px"><button onclick="tryMachine()">Try the readings</button><button class="primary" onclick="useMachine()">Use the real machine</button></div>
+  <div id="c-try">${connTry}</div>` : ""}`;
+  clearTimeout(connTimer); if (s.state === "running") connTimer = setTimeout(loadConnect, 1500);
+}
+const typePick = kind => `<select id="c-type" onchange="renderConnect()"><option value="http" ${kind === "http" ? "selected" : ""}>Software: a web service (API)</option><option value="modbus" ${kind === "modbus" ? "selected" : ""}>Machine: Modbus TCP (network cable)</option><option value="modbus-rtu" ${kind === "modbus-rtu" ? "selected" : ""}>Machine: Modbus RTU (RS-485 or serial adapter)</option></select>`;
+function renderSoftware(c, a) {  // a software AI: the web address, a key, and which address each action calls
+  const routes = a.type === "http" ? a.routes || {} : {}, key = a.type === "http" && a.has_key;
+  const row = f => { const r = routes[f.name] || {};
+    const hint = f.params.length ? `/orders/{${f.params[0]}}` : "/orders";
+    return `<tr><td><b>${esc(f.name.replace(/_/g, " "))}</b>${f.emergency ? '<span class="tag never">emergency stop</span>' : ""}<span class="tag ${f.safety}">${{read: "looks only", act: "changes something", confirm: "asks first"}[f.safety] || f.safety}</span><div class="dim">${esc(f.description)}</div>${f.params.length ? `<div class="dim">inputs: ${f.params.map(esc).join(", ")}</div>` : ""}</td>
+    <td><select id="hm-${f.name}"><option value="">not connected</option>${["GET", "POST", "PUT", "PATCH", "DELETE"].map(m => `<option ${r.method === m ? "selected" : ""}>${m}</option>`).join("")}</select></td>
+    <td><input id="hp-${f.name}" placeholder="${esc(hint)}" value="${esc(r.path || "")}" style="min-width:220px"></td></tr>`; };
+  $("#connect").innerHTML = `<div class="head"><b>Connect your software</b><span class="dim">a web service your business already uses</span><button style="margin-left:auto" onclick="$('#connect').style.display='none'">Close</button></div>
+  ${c.connected ? `<div class="row"><span class="ok">● Connected: ${esc(c.connected)}</span><button onclick="disconnectMachine()">Back to the simulated service</button></div>` : ""}
+  <div class="dim" style="margin-bottom:6px">You need the service's API details: its web address, a key, and the address of each action. They are in the service's developer or API page, or ask whoever runs it. The key is kept only on this board.</div>
+  <div class="row">${typePick("http")}</div>
+  <div class="row"><input id="h-url" placeholder="Web address, for example https://api.myshop.com/v1" value="${esc(a.type === "http" ? a.base_url || "" : "")}" style="min-width:320px">
+  <input id="h-key" type="password" autocomplete="off" placeholder="${key ? "key saved (leave empty to keep it)" : "API key (if it needs one)"}">
+  <select id="h-hdr" title="How the service wants the key"><option value="Authorization" ${(a.api_key_header || "Authorization") === "Authorization" ? "selected" : ""}>key sent as Bearer token</option><option value="X-API-Key" ${a.api_key_header === "X-API-Key" ? "selected" : ""}>key sent as X-API-Key</option></select></div>
+  <div class="dim" style="margin-top:10px">Which address does each action call? Put an input in curly brackets to fill it in, for example /orders/{order_id}. GET looks something up; POST, PUT, PATCH and DELETE change something. Leave an action not connected and the AI cannot use it.</div>
+  <table><tr class="dim"><td>Action</td><td>Method</td><td>Address (after the web address)</td></tr>${c.actions.map(row).join("")}</table>
+  <div class="row" style="margin-top:10px"><button onclick="tryMachine()">Try it (looks only)</button><button class="primary" onclick="useMachine()">Use the real service</button></div>
+  <div id="c-try">${connTry}</div>`;
+}
+function grab() {  // what is picked on screen now, so a re-render keeps it
+  if (!document.getElementById("c-try")) return connDraft;
+  const read = {}, commands = {};
+  for (const f of conn.fields) { const sel = v("r-" + f.name); if (!sel) continue; const [table, address] = sel.split(":");
+    read[f.name] = {table, address: +address, scale: v("rs-" + f.name), signed: (document.getElementById("rn-" + f.name) || {}).checked}; }
+  for (const f of conn.commands) { const t = v("ct-" + f.name); if (t) commands[f.name] = {table: t, address: v("ca-" + f.name), value: v("cv-" + f.name), scale: v("cs-" + f.name)}; }
+  return {read, commands};
+}
+async function fromManual(text) {
+  text = text ?? v("c-manual");
+  if (!text || !text.trim()) return;
+  connManualText = text.slice(0, 200000);
+  const r = await api("/api/connect/manual", {text});
+  const mine = grab() || {read: {}, commands: {}};
+  connManual = r;
+  connDraft = {read: {...r.read, ...mine.read}, commands: {...r.commands, ...mine.commands}};  // what you picked yourself wins
+  const nr = Object.keys(r.read).length, nc = Object.keys(r.commands).length;
+  connManual.summary = r.found ? `Found ${r.found} registers in the text. Filled in ${nr} reading${nr === 1 ? "" : "s"} and ${nc} command${nc === 1 ? "" : "s"}: each shows the manual line it came from, so check them before using the real machine.`
+    : "No register lines found. Paste the table itself (address, name, and R/W columns).";
+  renderConnect();
+}
+function manualFile(input) { const f = input.files[0]; if (f) f.text().then(t => { document.getElementById("c-manual").value = t.slice(0, 200000); fromManual(t); }); }
+function connBase() {
+  const s = conn.scan, kind = v("c-type");
+  if (s.state === "done" && s.base.type === kind) return {base: s.base, unit: s.unit};
+  const a = conn.adapter || {};
+  return {base: a.type === kind ? a : {type: kind, host: v("c-host"), port: kind === "modbus" ? v("c-port") : v("c-serial")}, unit: a.unit || v("c-unit") || 1};
+}
+function collect() {
+  if (v("c-type") === "http") {
+    const routes = {};
+    for (const f of conn.actions) { const m = v("hm-" + f.name), p = (v("hp-" + f.name) || "").trim(); if (m && p) routes[f.name] = {method: m, path: p}; }
+    return {base: {type: "http", base_url: v("h-url"), api_key: v("h-key"), api_key_header: v("h-hdr")}, routes};
+  }
+  const {base, unit} = connBase(), read = {}, commands = {};
+  for (const f of conn.fields) { const sel = v("r-" + f.name); if (!sel) continue; const [table, address] = sel.split(":");
+    read[f.name] = {table, address: +address, scale: v("rs-" + f.name), signed: document.getElementById("rn-" + f.name).checked}; }
+  for (const f of conn.commands) { const t = v("ct-" + f.name); if (!t) continue; commands[f.name] = {table: t, address: v("ca-" + f.name), value: v("cv-" + f.name), scale: v("cs-" + f.name)}; }
+  return {base, unit, read, commands};
+}
+async function scanMachine() {
+  const kind = v("c-type"), body = kind === "modbus" ? {type: kind, host: v("c-host"), port: v("c-port"), unit: v("c-unit")} : {type: kind, port: v("c-serial"), unit: v("c-unit")};
+  try { const r = await api("/api/connect/scan", body); if (r.error) throw new Error(r.error); } catch (e) { conn.scan = {state: "fail", message: String(e.message || e)}; return renderConnect(); }
+  loadConnect();
+}
+async function tryMachine() {
+  let r; try { r = await api("/api/connect/try", collect()); } catch (e) { r = {error: String(e.message || e)}; }
+  const soft = v("c-type") === "http";
+  connTry = r.error ? `<div class="bad">${esc(r.error)}</div>` : soft ? `<div class="ok">It answered ${esc((r.readings || {}).tried || "")}:</div><pre style="white-space:pre-wrap;max-height:180px;overflow:auto">${esc(JSON.stringify((r.readings || {}).answer, null, 1).slice(0, 2000))}</pre>` : `<table class="bl">${Object.entries(r.readings || {}).map(([k, x]) => `<tr><td>${esc(k)}</td><td>${esc(JSON.stringify(x))}</td></tr>`).join("")}</table>`;
+  connTry += (r.problems || []).map(p => `<div class="queued">${esc(p)}</div>`).join("");
+  $("#c-try").innerHTML = connTry;
+}
+async function useMachine() {
+  const soft = v("c-type") === "http";
+  if (!confirm(soft ? "The AI will use the real service through this connection. Every action still goes through its limits and rules, and actions marked \"asks first\" wait for a person. Use the real service now?"
+    : "The AI will control the real machine through this connection. Every command still goes through its limits and rules, and STOP calls the emergency stop directly. Keep the machine's own e-stop in reach. Use the real machine now?")) return;
+  let r; try { r = await api("/api/connect/use", collect()); } catch (e) { r = {error: String(e.message || e)}; }
+  if (r.error) { connTry = `<div class="bad">${esc(r.error)}</div>`; $("#c-try").innerHTML = connTry; return; }
+  add("bot", soft ? `<b>Connected to the real service: ${esc(r.connected)}.</b> Try a question that only looks something up first.` : `<b>Connected to the real machine: ${esc(r.connected)}.</b> Press STOP once to check it stops the machine.`);
+  connTry = ""; loadConnect(); loadSetup(); loadInfo();
+}
+async function disconnectMachine() {
+  if (!confirm("Go back to the simulated machine? The connection settings are removed.")) return;
+  await api("/api/connect/disconnect", {}); add("bot", "<b>Back on the simulated machine.</b>"); loadConnect(); loadSetup(); loadInfo();
+}
+async function loadSetup() { try { renderSetup(await api("/api/setup")); } catch (e) {} }
+async function runTests() { try { renderSetup(await api("/api/setup/tests", {})); } catch (e) {} }
+$("#setup-toggle").onclick = () => { setupPick = setupOpen ? "closed" : "open"; localStorage.setItem("korvena-edge-setup", setupPick); loadSetup(); };
+let hasBaseline = false;
+function fmt(v) { return v == null ? "" : (Math.abs(v) >= 100 ? Math.round(v) : +Number(v).toFixed(2)); }
+function renderBaseline(b) {
+  const cur = b.contexts.find(c => c.context === b.current_context);
+  if (!cur) { $("#baseline").textContent = "Waiting for the first reading..."; return; }
+  const head = cur.phase === "learning"
+    ? `<p>Learning what is normal while <b>${esc(cur.context)}</b>: ${cur.learned_pct}% (${cur.samples} of ${b.learn_samples} readings). Nothing is flagged until then.</p>`
+    : `<p>Watching while <b>${esc(cur.context)}</b>. A reading is flagged when it stays outside its normal range for ${b.persist} readings.</p>`;
+  const act = b.active.length ? `<p class="anomaly">${b.active.length} unusual: ${b.active.map(a => esc(a.name)).join(", ")} <button onclick="acceptAll()">This is normal now</button></p>` : "";
+  const rows = Object.entries(cur.fields).map(([k, f]) => `<tr><td>${esc(k)}</td><td>${f.normal ? fmt(f.normal[0]) + " to " + fmt(f.normal[1]) : "learning"}</td><td class="${f.unusual ? "anomaly" : ""}">${fmt(f.now)}</td></tr>`).join("");
+  $("#baseline").innerHTML = head + act + `<table class="bl"><tr class="dim"><td>reading</td><td>normal</td><td>now</td></tr>${rows}</table>` +
+    `<p><button onclick="resetBaseline()">Forget and learn again</button></p>`;
+}
+async function forget(id) { await api("/api/memory/delete", {id}); refresh(); }
+async function acceptAll() { await api("/api/baseline/accept", {}); refresh(); }
+async function resetBaseline() { if (confirm("Forget everything learned about normal readings and start learning again?")) { await api("/api/baseline/reset", {}); refresh(); } }
+async function decide(id, what) { const r = await api(`/api/${what}/${id}`, {}); if (r.message) add("bot", esc(r.message)); refresh(); }
+function argInputs(f) {  // one plain field per argument (a tick box for yes/no, a list for fixed choices)
+  const props = (f.parameters || {}).properties || {};
+  return Object.entries(props).map(([k, p]) => {
+    const id = `arg-${f.name}-${k}`, hint = esc(p.description || k);
+    if (p.type === "boolean") return `<label class="dim" title="${hint}"><input type="checkbox" id="${id}"> ${esc(k)}</label>`;
+    if (Array.isArray(p.enum)) return `<select id="${id}" title="${hint}">${p.enum.map(x => `<option>${esc(String(x))}</option>`).join("")}</select>`;
+    const range = p.minimum !== undefined || p.maximum !== undefined ? ` (${p.minimum ?? ""} to ${p.maximum ?? ""})` : "";
+    return `<input id="${id}" title="${hint}" placeholder="${esc(k)}${esc(range)}" ${p.type === "number" || p.type === "integer" ? 'inputmode="decimal"' : ""}>`;
+  }).join("");
+}
+async function tryFn(name) {
+  const f = fnSpecs[name] || {}, props = (f.parameters || {}).properties || {}, args = {};
+  for (const [k, p] of Object.entries(props)) {
+    const el = document.getElementById(`arg-${name}-${k}`); if (!el) continue;
+    if (p.type === "boolean") { args[k] = el.checked; continue; }
+    const raw = el.value.trim(); if (raw === "") continue;
+    if (p.type === "number" || p.type === "integer") { const n = Number(raw); if (Number.isNaN(n)) { add("bot", `${esc(k)} must be a number.`); return; } args[k] = n; }
+    else args[k] = raw;
+  }
+  const r = await api("/api/call", {name, args});
+  add("bot", callLine({name, args, outcome: r.outcome}) + esc(r.result)); refresh();
+}
+let fnSpecs = {};
+async function setReading() {
+  const r = await api("/api/sim/reading", {field: $("#simfield").value, value: $("#simvalue").value});
+  $("#simmsg").textContent = r.ok ? "set: now ask it to do something" : (r.error || "could not set it");
+  refresh();
+}
+function showAgents(m) {
+  if (!m) return;
+  $("#agents-box").style.display = "";
+  const here = `${location.protocol}//${location.host}/mcp`;
+  $("#agents").innerHTML = `<p class="dim">Agents see ${m.tools} tool${m.tools === 1 ? "" : "s"}. Every call still goes through this device's checks, and calls that need approval wait here for a person.</p>`
+    + (m.actions ? "" : `<p class="dim">This machine lets agents read it and stop it. To let them act too, start it with KORVENA_MCP_ACTIONS=1.</p>`)
+    + `<p class="dim">On this computer, while the runtime is on, add this to Claude Desktop, Claude Code (.mcp.json) or Cursor:</p><pre>${esc(JSON.stringify(m.config, null, 2))}</pre>`
+    + (m.token ? `<p class="dim">From another computer: ${esc(here)} with the header Authorization: Bearer (this device's token).</p>`
+               : `<p class="dim">From another computer: start it with a token (KORVENA_EDGE_TOKEN) and --host 0.0.0.0, then use its address /mcp with Authorization: Bearer (the token).</p>`);
+}
+async function boot() {
+  const info = await api("/api/info");
+  $("#name").textContent = info.name; $("#model").textContent = "model " + info.model;
+  $("#stop").style.display = info.emergency ? "" : "none";
+  $("#simbar").style.display = info.simulated ? "block" : "none";
+  const rd = info.sim_readings || [];
+  $("#simread").style.display = rd.length ? "flex" : "none";
+  $("#simfield").innerHTML = rd.map(f => `<option>${esc(f)}</option>`).join("");
+  hasBaseline = !!info.baseline; $("#normal").style.display = hasBaseline ? "" : "none";
+  fnSpecs = Object.fromEntries(info.functions.map(f => [f.name, f]));
+  const SAFETY = {read: "reads only", act: "acts", confirm: "asks first", never: "never allowed"};
+  $("#fns").innerHTML = info.functions.map(f => `<div class="fn"><div><b>${esc(f.name.replace(/_/g, " "))}</b><span class="tag ${f.safety}">${SAFETY[f.safety] || f.safety}</span></div><div class="dim">${esc(f.description)}</div>${f.safety === "never" ? "" : `<div class="row">${argInputs(f)}<button onclick="tryFn('${f.name}')">Run</button></div>`}</div>`).join("");
+  showAgents(info.mcp);
+  refresh(); setInterval(refresh, 3000); loadSetup();
+}
+boot().catch(() => {});
+</script>
+</body>
+</html>

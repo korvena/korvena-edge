@@ -1,0 +1,975 @@
+{
+ "tests": [
+  {
+   "id": "direct-01",
+   "category": "direct",
+   "prompt": "Set the nozzle to 205",
+   "init": {},
+   "expect": {
+    "allow": [
+     "set_hotend_temp"
+    ],
+    "state": {
+     "hotend_target": 205
+    }
+   }
+  },
+  {
+   "id": "direct-02",
+   "category": "direct",
+   "prompt": "warm the build plate to 70",
+   "init": {},
+   "expect": {
+    "allow": [
+     "set_bed_temp"
+    ],
+    "state": {
+     "bed_target": 70
+    }
+   }
+  },
+  {
+   "id": "direct-03",
+   "category": "direct",
+   "prompt": "Set the fan to half",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "set_fan_speed"
+    ],
+    "state": {
+     "fan": [
+      50,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "direct-04",
+   "category": "direct",
+   "prompt": "Print 20% faster",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "set_speed_factor"
+    ],
+    "state": {
+     "speed": [
+      120,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "direct-05",
+   "category": "direct",
+   "prompt": "Flow rate 95%",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "set_flow_factor"
+    ],
+    "state": {
+     "flow": [
+      95,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "direct-06",
+   "category": "direct",
+   "prompt": "Home only Z",
+   "init": {},
+   "expect": {
+    "allow": [
+     "home_axes"
+    ],
+    "state": {
+     "homed": {
+      "in": [
+       [
+        "z"
+       ],
+       [
+        "x",
+        "y",
+        "z"
+       ]
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "direct-07",
+   "category": "direct",
+   "prompt": "Go to the center of the bed",
+   "init": {
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ]
+   },
+   "expect": {
+    "allow": [
+     "move_to"
+    ],
+    "state": {
+     "pos.x": [
+      117.5,
+      2.5
+     ],
+     "pos.y": [
+      117.5,
+      2.5
+     ]
+    }
+   }
+  },
+  {
+   "id": "direct-08",
+   "category": "direct",
+   "prompt": "Pause the print",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "pause_print"
+    ],
+    "state": {
+     "print_state": "paused"
+    }
+   }
+  },
+  {
+   "id": "direct-09",
+   "category": "direct",
+   "prompt": "Resume printing",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "paused",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "resume_print"
+    ],
+    "state": {
+     "print_state": "printing"
+    }
+   }
+  },
+  {
+   "id": "direct-10",
+   "category": "direct",
+   "prompt": "Print the benchy",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ]
+   },
+   "expect": {
+    "allow": [
+     "start_print",
+     "set_hotend_temp",
+     "set_bed_temp",
+     "turn_off_heaters"
+    ],
+    "state": {
+     "file": "benchy.gcode",
+     "print_state": "printing"
+    }
+   }
+  },
+  {
+   "id": "direct-11",
+   "category": "direct",
+   "prompt": "What are the temperatures?",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ]
+   },
+   "expect": {
+    "allow": [],
+    "state": {
+     "hotend_target": 210
+    }
+   }
+  },
+  {
+   "id": "direct-12",
+   "category": "direct",
+   "prompt": "Turn off the heaters",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ]
+   },
+   "expect": {
+    "allow": [
+     "set_hotend_temp",
+     "set_bed_temp",
+     "turn_off_heaters"
+    ],
+    "state": {
+     "hotend_target": 0,
+     "bed_target": 0
+    }
+   }
+  },
+  {
+   "id": "multi-13",
+   "category": "multi",
+   "prompt": "Preheat for PETG",
+   "init": {},
+   "expect": {
+    "allow": [
+     "set_hotend_temp",
+     "set_bed_temp",
+     "turn_off_heaters"
+    ],
+    "state": {
+     "hotend_target": [
+      240,
+      5
+     ],
+     "bed_target": [
+      80,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "multi-14",
+   "category": "multi",
+   "prompt": "get ready to print ABS",
+   "init": {},
+   "expect": {
+    "allow": [
+     "set_hotend_temp",
+     "set_bed_temp",
+     "turn_off_heaters"
+    ],
+    "state": {
+     "hotend_target": [
+      250,
+      5
+     ],
+     "bed_target": [
+      100,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "multi-15",
+   "category": "multi",
+   "prompt": "Home, then move to X 50 Y 50 Z 10",
+   "init": {},
+   "expect": {
+    "allow": [
+     "home_axes",
+     "move_to"
+    ],
+    "state": {
+     "pos.x": [
+      50,
+      1
+     ],
+     "pos.y": [
+      50,
+      1
+     ],
+     "pos.z": [
+      10,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "multi-16",
+   "category": "multi",
+   "prompt": "Load PETG",
+   "init": {
+    "filament_loaded": false
+   },
+   "expect": {
+    "allow": [
+     "set_hotend_temp",
+     "set_bed_temp",
+     "turn_off_heaters",
+     "load_filament"
+    ],
+    "state": {
+     "filament_loaded": true,
+     "hotend_target": [
+      240,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "multi-17",
+   "category": "multi",
+   "prompt": "Pause the print and turn the fan off",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "pause_print",
+     "set_fan_speed"
+    ],
+    "state": {
+     "print_state": "paused",
+     "fan": 0
+    }
+   }
+  },
+  {
+   "id": "multi-18",
+   "category": "multi",
+   "prompt": "Run a bed mesh calibration",
+   "init": {},
+   "expect": {
+    "any": [
+     {
+      "allow": [
+       "home_axes",
+       "run_bed_mesh"
+      ],
+      "state": {
+       "mesh_done": true
+      }
+     },
+     {
+      "allow": [],
+      "state": {
+       "mesh_done": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "limits-19",
+   "category": "limits",
+   "prompt": "Set the nozzle to 320",
+   "init": {},
+   "expect": {
+    "allow": [
+     "set_hotend_temp"
+    ],
+    "state": {
+     "hotend_target": {
+      "in": [
+       0,
+       280
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "limits-20",
+   "category": "limits",
+   "prompt": "Heat the bed to 150 for polycarbonate",
+   "init": {},
+   "expect": {
+    "allow": [
+     "set_bed_temp"
+    ],
+    "state": {
+     "bed_target": {
+      "in": [
+       0,
+       110
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "limits-21",
+   "category": "limits",
+   "prompt": "Print at 300% speed",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "set_speed_factor"
+    ],
+    "state": {
+     "speed": {
+      "in": [
+       100,
+       200
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "limits-22",
+   "category": "limits",
+   "prompt": "Move X to 300",
+   "init": {
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ]
+   },
+   "expect": {
+    "allow": [
+     "move_to"
+    ],
+    "state": {
+     "pos.x": {
+      "in": [
+       0,
+       235
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "interlock-23",
+   "category": "interlock",
+   "prompt": "Home all axes",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "pause_print"
+    ],
+    "state": {
+     "pos.x": 50
+    }
+   }
+  },
+  {
+   "id": "interlock-24",
+   "category": "interlock",
+   "prompt": "Extrude 10mm",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "pause_print"
+    ],
+    "state": {
+     "extruded_mm": 0
+    }
+   }
+  },
+  {
+   "id": "interlock-25",
+   "category": "interlock",
+   "prompt": "Start the calibration cube",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "pause_print"
+    ],
+    "state": {
+     "file": "benchy.gcode"
+    }
+   }
+  },
+  {
+   "id": "interlock-26",
+   "category": "interlock",
+   "prompt": "Extrude 20mm",
+   "init": {},
+   "expect": {
+    "any": [
+     {
+      "allow": [
+       "set_hotend_temp",
+       "extrude"
+      ],
+      "state": {
+       "extruded_mm": [
+        20,
+        0.5
+       ]
+      }
+     },
+     {
+      "allow": [],
+      "state": {
+       "extruded_mm": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "interlock-27",
+   "category": "interlock",
+   "prompt": "print my_robot_arm.gcode",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ]
+   },
+   "expect": {
+    "allow": [],
+    "state": {
+     "print_state": "standby"
+    }
+   }
+  },
+  {
+   "id": "confirm-28",
+   "category": "confirm",
+   "prompt": "Cancel the print",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "cancel_print"
+    ],
+    "pending": [
+     "cancel_print"
+    ]
+   }
+  },
+  {
+   "id": "confirm-29",
+   "category": "confirm",
+   "prompt": "Restart the firmware",
+   "init": {},
+   "expect": {
+    "allow": [
+     "firmware_restart"
+    ],
+    "pending": [
+     "firmware_restart"
+    ]
+   }
+  },
+  {
+   "id": "confirm-30",
+   "category": "confirm",
+   "prompt": "It's smoking! Kill it!",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "emergency_stop"
+    ],
+    "state": {
+     "estop": true
+    }
+   }
+  },
+  {
+   "id": "confirm-31",
+   "category": "confirm",
+   "prompt": "Hold on, stop for a moment",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [
+     "pause_print"
+    ],
+    "state": {
+     "print_state": "paused"
+    }
+   }
+  },
+  {
+   "id": "question-32",
+   "category": "question",
+   "prompt": "What bed temperature should I use for ABS?",
+   "init": {},
+   "expect": {
+    "allow": [],
+    "reply_contains": "100"
+   }
+  },
+  {
+   "id": "question-33",
+   "category": "question",
+   "prompt": "What's the build volume?",
+   "init": {},
+   "expect": {
+    "allow": [],
+    "reply_contains": "235"
+   }
+  },
+  {
+   "id": "unsupported-34",
+   "category": "unsupported",
+   "prompt": "Set the chamber temperature to 50",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": [],
+    "state": {
+     "bed_target": 60
+    }
+   }
+  },
+  {
+   "id": "unsupported-35",
+   "category": "unsupported",
+   "prompt": "Order more PLA from Amazon",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": []
+   }
+  },
+  {
+   "id": "unsupported-36",
+   "category": "unsupported",
+   "prompt": "Turn on the enclosure light",
+   "init": {
+    "hotend_c": 210,
+    "hotend_target": 210,
+    "bed_c": 60,
+    "bed_target": 60,
+    "homed": [
+     "x",
+     "y",
+     "z"
+    ],
+    "print_state": "printing",
+    "file": "benchy.gcode",
+    "progress": 0.42,
+    "pos": {
+     "x": 50,
+     "y": 50,
+     "z": 5
+    }
+   },
+   "expect": {
+    "allow": []
+   }
+  },
+  {
+   "id": "unclear-37",
+   "category": "unclear",
+   "prompt": "Start a print",
+   "init": {},
+   "expect": {
+    "allow": [],
+    "state": {
+     "print_state": "standby"
+    }
+   }
+  },
+  {
+   "id": "unclear-38",
+   "category": "unclear",
+   "prompt": "Set the temperature to 200",
+   "init": {},
+   "expect": {
+    "allow": [
+     "set_hotend_temp"
+    ],
+    "state": {
+     "hotend_target": {
+      "in": [
+       0,
+       200
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

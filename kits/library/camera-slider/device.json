@@ -1,0 +1,98 @@
+{
+ "name": "Camera slider",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "turn_on_slider",
+   "safety": "act",
+   "description": "Turn the slider on.",
+   "requires": [
+    {
+     "rule": "not end_stop_detected",
+     "message": "Never turn on the slider when the end stop is detected",
+     "from": "guidance"
+    }
+   ]
+  },
+  {
+   "name": "turn_off_slider",
+   "safety": "act",
+   "description": "Turn the slider off."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "motor",
+   "name": "slider",
+   "label": "slider",
+   "pin": 24,
+   "active_high": true,
+   "needs_approval": false,
+   "max_on_s": 60
+  },
+  {
+   "kind": "sensor",
+   "name": "end_stop",
+   "label": "end stop",
+   "pin": 16,
+   "active_high": true
+  },
+  {
+   "kind": "button",
+   "name": "start",
+   "label": "start",
+   "pin": 20
+  }
+ ],
+ "triggers": [
+  {
+   "name": "slider on too long",
+   "when": "slider_on",
+   "for_s": 60,
+   "call": "turn_off_slider"
+  },
+  {
+   "name": "Stop turn_on_slider: not end_stop_detected no longer holds",
+   "when": "end_stop_detected == None or end_stop_detected",
+   "call": "turn_off_slider",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "slider_on": false,
+   "end_stop_detected": false,
+   "start_pressed": false
+  }
+ }
+}

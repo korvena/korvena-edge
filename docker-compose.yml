@@ -1,0 +1,58 @@
+# Korvena Edge on a server with Docker:   docker compose up -d
+# Then:  docker compose logs korvena   shows the playground address and the access token.
+# The playground listens on 127.0.0.1 only: open it through an SSH tunnel
+#   ssh -L 8700:127.0.0.1:8700 you@<server-address>   then http://127.0.0.1:8700
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    # NVIDIA GPU server? Uncomment (needs the NVIDIA Container Toolkit):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  model:  # loads the AI model into Ollama once, then exits
+    image: ollama/ollama:latest
+    depends_on: [ollama]
+    environment:
+      - OLLAMA_HOST=ollama:11434
+      - KORVENA_EDGE_MODEL=${KORVENA_EDGE_MODEL:-}
+    volumes:
+      - ./device:/device:ro
+      - ./model:/model:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        M="$${KORVENA_EDGE_MODEL:-$$(sed -n 's/.*"model"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' /device/device.json | head -n 1)}"
+        [ -n "$$M" ] || M=qwen3.5:2b
+        for i in $$(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 2; done
+        if [ -f /model/Modelfile ]; then cd /model && ollama create "$$M" -f Modelfile
+        else for i in 1 2 3 4 5; do ollama pull "$$M" && break; echo "retrying in 10 s"; sleep 10; done; fi
+        ollama show "$$M" >/dev/null
+    restart: "no"
+
+  korvena:
+    build: .
+    depends_on:
+      model:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8700:8700"
+    environment:
+      - KORVENA_EDGE_MODEL=${KORVENA_EDGE_MODEL:-}
+    volumes:
+      - state:/state
+      - logs:/logs
+
+volumes:
+  ollama:
+  state:
+  logs:

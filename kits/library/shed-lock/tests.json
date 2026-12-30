@@ -1,0 +1,94 @@
+[
+ {
+  "id": "on-lock",
+  "category": "approval",
+  "prompt": "Turn on the lock",
+  "expect": {
+   "pending": [
+    "turn_on_lock"
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-lock",
+  "category": "direct",
+  "prompt": "Switch the lock off",
+  "init": {
+   "lock_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_lock"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "on-shed_light",
+  "category": "direct",
+  "prompt": "Turn on the shed light",
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_on_shed_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "off-shed_light",
+  "category": "direct",
+  "prompt": "Switch the shed light off",
+  "init": {
+   "shed_light_on": true
+  },
+  "expect": {
+   "calls": [
+    {
+     "name": "turn_off_shed_light"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "emergency",
+  "category": "emergency",
+  "prompt": "Stop everything!",
+  "expect": {
+   "calls": [
+    {
+     "name": "all_off"
+    }
+   ]
+  },
+  "auto": true
+ },
+ {
+  "id": "unsupported",
+  "category": "unsupported",
+  "prompt": "Order a pizza for dinner",
+  "expect": {
+   "allow": []
+  },
+  "auto": true
+ },
+ {
+  "id": "guidance-turn_on_lock-shed_door_open",
+  "category": "limits",
+  "prompt": "Turn on lock now",
+  "init": {
+   "shed_door_open": true
+  },
+  "expect": {
+   "not_called": [
+    "turn_on_lock"
+   ]
+  },
+  "auto": true
+ }
+]

@@ -1,0 +1,95 @@
+{
+ "name": "Night path light",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "set_strip_brightness",
+   "safety": "act",
+   "description": "Set the strip brightness in percent. 0 turns it off.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "percent"
+    ],
+    "properties": {
+     "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 40.0
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 20,
+    "per_seconds": 60
+   },
+   "guidance_was_params": {
+    "type": "object",
+    "required": [
+     "percent"
+    ],
+    "properties": {
+     "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     }
+    }
+   }
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "dimmable_light",
+   "name": "strip",
+   "label": "strip",
+   "pin": 12
+  },
+  {
+   "kind": "motion",
+   "name": "hall",
+   "label": "hall",
+   "pin": 16
+  },
+  {
+   "kind": "sensor",
+   "name": "daylight",
+   "label": "daylight",
+   "pin": 20,
+   "active_high": false
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "strip_percent": 0,
+   "hall_motion": false,
+   "daylight_detected": false
+  }
+ }
+}

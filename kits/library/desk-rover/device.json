@@ -1,0 +1,202 @@
+{
+ "name": "Desk rover that will not crash",
+ "model": "qwen3.5:2b",
+ "status_function": "get_status",
+ "functions": [
+  {
+   "name": "get_status",
+   "safety": "read",
+   "description": "Current state of every connected part."
+  },
+  {
+   "name": "drive_forward",
+   "safety": "act",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "seconds"
+    ],
+    "properties": {
+     "seconds": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 4,
+      "description": "How long to move"
+     },
+     "speed": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 50,
+      "description": "Percent of full speed"
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 20,
+    "per_seconds": 60
+   },
+   "description": "Drive the wheels forward for some seconds, then stop.",
+   "requires": [
+    {
+     "rule": "front_cm > 20",
+     "message": "something is closer than 20 cm in front"
+    }
+   ]
+  },
+  {
+   "name": "drive_backward",
+   "safety": "act",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "seconds"
+    ],
+    "properties": {
+     "seconds": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 4,
+      "description": "How long to move"
+     },
+     "speed": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 50,
+      "description": "Percent of full speed"
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 20,
+    "per_seconds": 60
+   },
+   "description": "Drive the wheels backward for some seconds, then stop."
+  },
+  {
+   "name": "turn_left",
+   "safety": "act",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "seconds"
+    ],
+    "properties": {
+     "seconds": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 3,
+      "description": "How long to turn"
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   },
+   "description": "Turn left on the spot for some seconds."
+  },
+  {
+   "name": "turn_right",
+   "safety": "act",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "seconds"
+    ],
+    "properties": {
+     "seconds": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 3,
+      "description": "How long to turn"
+     }
+    }
+   },
+   "rate_limit": {
+    "max_calls": 30,
+    "per_seconds": 60
+   },
+   "description": "Turn right on the spot for some seconds."
+  },
+  {
+   "name": "stop_driving",
+   "safety": "act",
+   "description": "Stop the wheels now."
+  },
+  {
+   "name": "all_off",
+   "safety": "act",
+   "description": "Turn everything off now. For emergencies."
+  }
+ ],
+ "parts": [
+  {
+   "kind": "drive",
+   "name": "wheels",
+   "label": "wheels",
+   "left_forward": 17,
+   "left_backward": 27,
+   "right_forward": 22,
+   "right_backward": 23,
+   "max_speed": 50,
+   "max_s": 4
+  },
+  {
+   "kind": "distance",
+   "name": "front",
+   "label": "front",
+   "trigger": 5,
+   "echo": 6,
+   "start": 100,
+   "stop_cm": 20
+  },
+  {
+   "kind": "mic",
+   "name": "mic",
+   "label": "mic"
+  },
+  {
+   "kind": "speaker",
+   "name": "speaker",
+   "label": "speaker"
+  }
+ ],
+ "emergency": {
+  "function": "all_off",
+  "phrases": [
+   "emergency",
+   "stop everything",
+   "fire",
+   "smoke",
+   "smoking"
+  ]
+ },
+ "voice": {
+  "enabled": true,
+  "wake_word": "korvena",
+  "speak": true
+ },
+ "triggers": [
+  {
+   "name": "Stop drive_forward: front_cm > 20 no longer holds",
+   "when": "front_cm == None or not (front_cm > 20)",
+   "call": "stop_driving",
+   "from": "kit"
+  }
+ ],
+ "autonomy": {
+  "enabled": true,
+  "tick_s": 1
+ },
+ "adapter": {
+  "type": "python",
+  "module": "handlers.py"
+ },
+ "test_adapter": {
+  "type": "simulated",
+  "status": {
+   "wheels_moving": false,
+   "front_cm": 100
+  }
+ }
+}
