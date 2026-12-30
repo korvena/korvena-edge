@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests (standard library only, nothing to install)
+        run: python -m unittest discover -s tests
+      - name: Every kit builds, every rule is enforced, every handler runs in the simulator
+        run: python kits/build.py --out "$RUNNER_TEMP/kits"
+      - name: Kits in the repo match the catalog
+        run: |
+          python kits/build.py --out "$RUNNER_TEMP/kits-check" > /dev/null
+          diff -r kits/library "$RUNNER_TEMP/kits-check"
+      - name: The package builds and installs
+        run: |
+          python -m pip install --quiet build
+          python -m build --wheel --outdir "$RUNNER_TEMP/dist"
+          python -m pip install --quiet "$RUNNER_TEMP"/dist/*.whl
+          korvena-edge check --device kits/library/desk-rover/device.json | grep -q "^status OK"
