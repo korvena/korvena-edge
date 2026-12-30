@@ -24,8 +24,8 @@ rover:  The forward drive was refused. Something is closer than 20 cm in front, 
 You need [Ollama](https://ollama.com) installed.
 
 ```bash
-git clone https://github.com/korvena/korvena-edge && cd korvena-edge
-pipx install .                       # or: pip install .
+pipx install korvena-edge            # or: pip install korvena-edge
+git clone https://github.com/korvena/korvena-edge && cd korvena-edge   # the kits
 korvena-edge run --device kits/library/desk-rover/device.json
 ```
 
