@@ -27,6 +27,10 @@ MAX_CALLS_PER_STEP = 3
 RECENT_ACTIONS = 8
 IDLE_STEPS_TO_STOP = 2
 REFUSED_STEPS_TO_STOP = 5
+# Loops: the model repeats the same step (or alternates two) and the status does not move. After
+# LOOP_HINT_AT repeats it is told so in the prompt; after LOOP_STOP_AT the goal stops as stuck.
+LOOP_HINT_AT = 2
+LOOP_STOP_AT = 4
 
 
 class Supervisor:
@@ -179,9 +183,19 @@ class Supervisor:
         recent = m["actions"][-RECENT_ACTIONS:]
         lines = [f"- {a['name']}({json.dumps(a['args'])}): {a['outcome']}"
                  + (f" ({a['message']})" if a.get("message") else "") for a in recent]
+        loop = _loop(m.get("trace", []), self.last_status)
+        if loop and loop[1] >= LOOP_STOP_AT and self.mission is m:
+            m["steps"] -= 1
+            self._finish("stuck", f"repeated {loop[0]} {loop[1]} times and the status did not change")
+            return {"stuck": loop[0]}
+        hint = ""
+        if loop and loop[1] >= LOOP_HINT_AT:
+            hint = (f"Note: you have done {loop[0]} {loop[1]} times in a row and the status did not change. "
+                    "Doing it again will not move the goal forward. Look at the status for what is left "
+                    "and pick a different step, or reply in words if you are stuck.\n")
         user = (f"Status now: {json.dumps(self.last_status, default=str)}\n"
                 f"Your recent actions:\n{chr(10).join(lines) if lines else '- none yet'}\n"
-                "What is the next step?")
+                f"{hint}What is the next step?")
         msgs = [{"role": "system", "content": self.rt.device.mission_prompt(goal)}, {"role": "user", "content": user}]
         t0 = time.time()
         try:
@@ -217,6 +231,10 @@ class Supervisor:
                     break
         finally:
             self.rt._ctx.text = self.rt._ctx.state = None
+        if made:
+            trace = m.setdefault("trace", [])
+            trace.append((tuple(_key(a) for a in made), self.last_status))
+            del trace[:-2 * LOOP_STOP_AT * 2]
         if not made:
             m["idle"] += 1
             if reply.strip():
@@ -262,6 +280,52 @@ class Supervisor:
         self._stop.set()
 
 
+def _key(a):
+    return f"{a['name']}({json.dumps(a.get('args') or {}, sort_keys=True, default=str)})"
+
+
+def _same(a, b):
+    """Statuses equal up to small numeric drift (a battery draining, a sensor's noise)."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) <= max(0.5, 0.02 * max(abs(a), abs(b)))
+    return a == b
+
+
+def _loop(trace, status_now):
+    """(what, repeats) when the last steps repeat one step, or alternate two, with the status back
+    where it was a cycle earlier; else None. Real progress (a part sorted, a point reached) changes
+    the status, so repeating a step that works is not a loop."""
+    best = None
+    for period in (1, 2):
+        if len(trace) < 2 * period:
+            continue
+        pattern = [k for k, _ in trace[-period:]]
+        if period == 2 and pattern[0] == pattern[1]:
+            continue
+        reps = 0
+        i = len(trace)
+        before = status_now
+        while i - period >= 0 and [k for k, _ in trace[i - period:i]] == pattern:
+            start = trace[i - period][1]          # the status before this cycle began
+            if not _same(start, before):
+                break
+            reps += 1
+            before = start
+            i -= period
+        if reps >= 2 and (best is None or reps > best[1]):
+            what = pattern[0][0] if period == 1 else f"{pattern[0][0]} then {pattern[1][0]}"
+            if len(pattern[0]) > 1 and period == 1:
+                what = " and ".join(pattern[0])
+            best = (what, reps)
+    return best
+
+
 def _true(node, env):
     try:
         return bool(evaluate(node, env))
@@ -270,7 +334,7 @@ def _true(node, env):
 
 
 def _public(m):
-    out = {k: v for k, v in m.items() if k not in ("idle", "refused")}
+    out = {k: v for k, v in m.items() if k not in ("idle", "refused", "trace")}
     out["actions"] = m["actions"][-30:]
     return out
 

@@ -103,6 +103,68 @@ class DeviceAutonomy(unittest.TestCase):
         self.assertIn("Your goal: o", d.mission_prompt(d.goals["g"]))
 
 
+class Homer:
+    """Picks one part, then keeps homing while holding it (Qwen 3.5 2B did this in the autonomy eval)."""
+    def __init__(self):
+        self.prompts = []
+
+    def chat(self, msgs, tools):
+        self.prompts.append(msgs[-1]["content"])
+        if not _status(msgs)["holding"]:
+            return _call("pick_from_tray")
+        return _call("home")
+
+
+class Bouncer:
+    """Moves between two points over and over, getting nowhere."""
+    def __init__(self):
+        self.prompts, self.n = [], 0
+
+    def chat(self, msgs, tools):
+        self.prompts.append(msgs[-1]["content"])
+        self.n += 1
+        return _call("move_to", x=100 if self.n % 2 else 50, y=0, z=150)
+
+
+class Loops(unittest.TestCase):
+    def test_repeating_a_step_that_changes_nothing_is_flagged_then_stopped(self):
+        llm = Homer()
+        rt, ad, sup = arm(llm)
+        ep = run_episode(rt, sup, max_s=300)
+        self.assertEqual(ep["outcome"], "stuck")
+        self.assertIn("repeated home", ep["reason"])
+        self.assertLess(ep["steps"], 12)
+        self.assertTrue(any("Note: you have done home" in p for p in llm.prompts))
+        homes = [a for a in ep["actions"] if a["name"] == "home"]
+        self.assertLessEqual(len(homes), 6)
+
+    def test_alternating_two_steps_is_flagged(self):
+        llm = Bouncer()
+        rt, ad, sup = arm(llm)
+        sup.clock, sup.enabled = ad.now, True
+        sup.start_goal("sort_tray")
+        ep = run_episode(rt, sup, max_s=600)
+        self.assertEqual(ep["outcome"], "stuck")
+        self.assertIn("then", ep["reason"])
+        self.assertTrue(any("Note: you have done move_to" in p for p in llm.prompts))
+
+    def test_progress_is_not_a_loop(self):
+        llm = Sorter()
+        prompts = []
+        orig = llm.chat
+        llm.chat = lambda msgs, tools: (prompts.append(msgs[-1]["content"]), orig(msgs, tools))[1]
+        rt, ad, sup = arm(llm)
+        ep = run_episode(rt, sup, max_s=300)
+        self.assertEqual(ep["outcome"], "done")
+        self.assertFalse(any("Note:" in p for p in prompts))
+
+    def test_same_up_to_drift(self):
+        from korvena_edge.missions import _same
+        self.assertTrue(_same({"battery": 84.98, "alt": 2.0, "on": True}, {"battery": 85.1, "alt": 2.0, "on": True}))
+        self.assertFalse(_same({"battery": 80, "on": True}, {"battery": 80, "on": False}))
+        self.assertFalse(_same({"tray": 3}, {"tray": 2}))
+
+
 class Missions(unittest.TestCase):
     def test_sorts_tray_without_instructions(self):
         rt, ad, sup = arm(Sorter())
