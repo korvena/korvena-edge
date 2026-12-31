@@ -21,7 +21,7 @@ rover:  The forward drive was refused. Something is closer than 20 cm in front, 
 
 ## Try it in 3 commands (no hardware)
 
-You need [Ollama](https://ollama.com) installed.
+Never used a terminal? Skip to [New to this? Start here](#new-to-this-start-here). Otherwise you need [Ollama](https://ollama.com) installed.
 
 ```bash
 pipx install korvena-edge            # or: pip install korvena-edge
@@ -30,6 +30,102 @@ korvena-edge run --device kits/library/desk-rover/device.json
 ```
 
 This downloads the default model (`qwen3.5:2b`, Apache-2.0, about 2.7 GB) the first time, starts the simulated rover and opens the playground in your browser. Ask it to drive, then set the simulated distance sensor to 12 cm in the playground and ask again.
+
+## New to this? Start here
+
+You do not need to know how to code, and you do not need any hardware to try it. Your computer pretends to be the machine. Plan about 20 minutes, most of it waiting for a download.
+
+**What you need:** a Mac, a Windows PC or a Linux computer with 8 GB of memory or more, about 5 GB of free disk space, and an internet connection for the first run. After that it works offline.
+
+### 1. Install two free programs
+
+| | Mac | Windows |
+|---|---|---|
+| **Python** (runs Korvena Edge) | Already there on most Macs. If step 3 says "command not found", get it from [python.org/downloads](https://www.python.org/downloads/). | Install from [python.org/downloads](https://www.python.org/downloads/). On the first screen, tick **"Add python.exe to PATH"**. |
+| **Ollama** (runs the AI model) | Download from [ollama.com/download](https://ollama.com/download), open it once. | Download from [ollama.com/download](https://ollama.com/download), open it once. |
+
+On Linux or a Raspberry Pi, Python is already installed. For Ollama, run `curl -fsSL https://ollama.com/install.sh | sh`.
+
+### 2. Open a terminal
+
+A terminal is a window where you type commands and press Enter.
+- **Mac:** press Cmd + Space, type `Terminal`, press Enter.
+- **Windows:** press the Windows key, type `PowerShell`, press Enter.
+
+### 3. Install Korvena Edge
+
+Copy this line, paste it into the terminal and press Enter:
+
+```bash
+python3 -m pip install --user korvena-edge
+```
+
+On Windows, type `python` instead of `python3`. On a Mac, a box may ask to install "command line developer tools": click Install, wait, then run the line again. You will see some lines scroll by; it is done when you can type again.
+
+### 4. Get the ready-made machines and start one
+
+Download the kits as a zip from [github.com/korvena/korvena-edge](https://github.com/korvena/korvena-edge) (green **Code** button, then **Download ZIP**) and unzip it, for example into your Downloads folder. Then type `cd ` (with a space), drag the unzipped folder onto the terminal window and press Enter. Now start the talking plant waterer:
+
+```bash
+python3 -m korvena_edge run --device kits/library/basil-buddy/device.json
+```
+
+The first time, it downloads the AI model (about 2.7 GB, a few minutes). Then your browser opens the **playground**: a page with a chat box and the machine's readings and parts. Keep the terminal open while you use it; to stop, click in the terminal and press Ctrl + C.
+
+### 5. Talk to it
+
+Type in the chat box (or speak, if you set up voice). These are examples: the exact words will differ, but what the machine is allowed to do will not. In the playground you can change the pretend sensor readings, to see how the rules react.
+
+**Talking plant waterer** (`basil-buddy`): a pump and a soil sensor.
+
+```
+you:    Water the basil                   (pretend soil sensor: wet)
+board:  Refused: never turn on the pump without soil dry
+basil:  The soil is still wet, so I did not water it.
+
+you:    Water the basil                   (pretend soil sensor: dry)
+board:  turn_on_pump() done
+basil:  Watering now. The pump stops by itself after 20 seconds.
+```
+
+**3D printer filament dryer** (`filament-dryer`): a heater, a fan and a temperature sensor.
+
+```
+you:    Dry the PLA
+board:  turn_on_heater() is waiting for your approval
+        (you click Approve in the playground; the fan must already be on)
+dryer:  The heater is on and the fan is running.
+
+        (the box goes above 55 C)
+board:  Limit crossed: everything off
+```
+
+**Desk rover** (`desk-rover`): two wheels and a distance sensor.
+
+```
+you:    Drive forward for two seconds     (pretend distance: 12 cm)
+board:  Refused: something is closer than 20 cm in front
+rover:  Something is in front of me, so I did not drive forward.
+
+you:    Stop everything
+board:  Emergency stop: all off (the AI is not asked)
+```
+
+To try another machine, stop the one running (Ctrl + C) and put another name from the `kits/library` folder in the command, for example `pet-feeder` or `greenhouse-vent`.
+
+### If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `command not found: python3` or `'python3' is not recognized` | Install Python (step 1). On Windows, use `python` instead of `python3`. |
+| `externally-managed-environment` (common on a Raspberry Pi and on Linux) | Install with pipx instead: `sudo apt install pipx`, then `pipx install korvena-edge`, then use `korvena-edge run ...` in place of `python3 -m korvena_edge run ...`. |
+| `Ollama is not installed` | Install Ollama (step 1), open it once, then run the command again. |
+| `No such file or directory: kits/library/...` | The terminal is not in the unzipped folder. Repeat the `cd` part of step 4. |
+| The browser does not open | Open the link the terminal prints (it starts with `http://127.0.0.1:`). |
+| Answers take a long time | Normal on older computers and on a Raspberry Pi 4 or older. Close other programs, or run the model on a faster computer (see `--ollama`). |
+| Anything else | Open an issue at [github.com/korvena/korvena-edge/issues](https://github.com/korvena/korvena-edge/issues) with what you typed and what the terminal printed. |
+
+When you are ready for real hardware, every kit has a parts list and a wiring diagram you can try in the browser at [getkorvena.com/marketplace](https://getkorvena.com/marketplace).
 
 ## Build the desk rover
 
