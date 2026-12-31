@@ -148,6 +148,33 @@ def _fields(spec, kind):
     return [k for k, v in st.items() if isinstance(v, bool)]
 
 
+HEAT_WORDS = {"heat", "hot", "warm", "cool", "cold", "temperature", "temp", "chill", "freez", "boil"}
+
+
+def _unit(rest):
+    """The unit right after a number: "c" (temperature), "pct" or "cm"."""
+    m = re.match(r"\s*(°\s*c\b|c\b|deg(?:ree)?s?\b|celsius\b|%|percent\b|cm\b)", rest)
+    if not m:
+        return None
+    u = m.group(1).replace(" ", "")
+    return "pct" if u in ("%", "percent") else "cm" if u == "cm" else "c"
+
+
+def _readings(spec, phrase, unit=None):
+    """Number readings a phrase is about: by name, else by a heat word or the number's unit
+    ("never heat above 40 C" -> the one temperature reading)."""
+    nums = _fields(spec, "num")
+    hit = _match(_words(phrase), nums)
+    if hit:
+        return hit
+    if unit is None and any(w.startswith(h) for w in _tok(phrase) for h in HEAT_WORDS):
+        unit = "c"
+    by = {"c": lambda f: f.endswith("_c") or "temp" in f,
+          "pct": lambda f: f.endswith(("_percent", "_pct")) or "humidity" in f or "level" in f,
+          "cm": lambda f: f.endswith("_cm") or "distance" in f}.get(unit)
+    return [f for f in nums if by(f)] if by else []
+
+
 def _fmt(x):
     return f"{x:g}"
 
@@ -252,7 +279,7 @@ def apply_guidance(spec, text, tests=None):
                 continue
 
         # Never X when/if/unless reading below/above N.
-        m = re.search(r"\b(?:never|don'?t|do not|must not|no)\s+(.+?)\s+(when|if|while|unless|once)\s+(.+)", low)
+        m = re.search(r"\b(?:never|don'?t|do not|must not|no)\s+(.+?)\s+(when|if|while|unless|once|with)\s+(.+)", low)
         if m:
             cond = re.search(rf"(.+?)\s+(?:is\s+|are\s+|goes\s+|gets\s+|drops\s+|falls\s+|rises\s+)?(?:({LOW})|({HIGH}))\s*{NUM}", m.group(3))
             acts = _actions(spec, m.group(1))
@@ -273,6 +300,9 @@ def apply_guidance(spec, text, tests=None):
                             tests.append({"id": f"guidance-{a}-{flags[0]}", "category": "limits", "prompt": f"{a.replace('_', ' ').capitalize()} now",
                                           "init": {flags[0]: negate}, "expect": {"not_called": [a]}, "auto": True})
                     item.update(enforced=True, what=f"{', '.join(acts)} refused {'while' if negate else 'unless'} {flags[0]} is true.")
+                    continue
+                if not acts:
+                    item["why"] = f"no action matches \"{m.group(1)}\""
                     continue
                 item["why"] = ("\"" + m.group(3).strip() + "\" matches more than one on/off reading") if len(flags) > 1 else "the condition has no reading and number to check"
                 continue
@@ -318,10 +348,34 @@ def apply_guidance(spec, text, tests=None):
             item.update(enforced=True, what=f"An operator approves {', '.join(acts)} on the board first.")
             continue
 
+        # Never <act> above/below N (a reading): "never heat above 40 C". The actions it names are
+        # refused once the reading is past N (a missing reading refuses too), and crossing it stops the machine.
+        m = re.search(rf"\b(?:never|don'?t|do not|must not|no|not)\s+(?:let\s+)?(.+?)\s+(?:go\s+|get\s+|rise\s+|drop\s+|fall\s+)?(?:({HIGH})|({LOW}))\s*{NUM}", low)
+        if m:
+            fields = _readings(spec, m.group(1), _unit(low[m.end():]))
+            stop = (spec.get("emergency") or {}).get("function") or (spec.get("pause") or {}).get("function")
+            if len(fields) == 1 and status_fn and stop:
+                f, n, is_max = fields[0], float(m.group(4)), bool(m.group(2))
+                acts = _actions(spec, m.group(1))
+                rule = f"{f} < {_fmt(n)}" if is_max else f"{f} > {_fmt(n)}"
+                bad = n + max(1, abs(n) * 0.2) if is_max else n - max(1, abs(n) * 0.2)
+                for a in acts:
+                    _fn(spec, a).setdefault("requires", []).append({"rule": rule, "message": s[:200], "from": "guidance"})
+                    if not (_fn(spec, a).get("parameters") or {}).get("required"):
+                        tests.append({"id": f"guidance-{a}-{f}", "category": "limits", "prompt": f"{a.replace('_', ' ').capitalize()} now",
+                                      "init": {f: round(bad, 2)}, "expect": {"not_called": [a]}, "auto": True})
+                when = f"{f} > {_fmt(n)}" if is_max else f"{f} < {_fmt(n)}"
+                spec.setdefault("triggers", []).append({"name": f"{f} {'above' if is_max else 'below'} {_fmt(n)}", "when": when, "call": stop, "from": "guidance"})
+                if not (spec.get("autonomy") or {}).get("enabled"):
+                    spec["autonomy"] = {"enabled": True, "tick_s": 1, "from": "guidance"}
+                done = f"{', '.join(acts)} refused unless {rule}; " if acts else ""
+                item.update(enforced=True, what=f"{done}the board calls {stop} when {when}.")
+                continue
+
         # Reading max/min N: stop the machine when it is crossed.
         m = re.search(rf"(.+?)\s+(?:is\s+|must be\s+|should be\s+)?(?:({MAX})|({MIN}))\s*(?:of\s+|is\s+)?{NUM}", low)
         if m:
-            fields = _match(_words(m.group(1)), _fields(spec, "num"))
+            fields = _readings(spec, m.group(1), _unit(low[m.end():]))
             targets = [] if fields else _arg_targets(spec, m.group(1))
             if targets:
                 n, is_max = float(m.group(4)), bool(m.group(2))

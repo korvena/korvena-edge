@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from korvena_edge.device import Blocked, Device  # noqa: E402
 from korvena_edge.guidance import apply_guidance  # noqa: E402
+from korvena_edge.guidance import _fn  # noqa: E402
 from korvena_edge.parts import handlers_from_parts, spec_from_parts, tests_from_parts  # noqa: E402
 
 PARTS = [{"kind": "pump", "name": "pump 1", "pin": 17}, {"kind": "pump", "name": "pump 2", "pin": 27},
@@ -20,6 +21,28 @@ def device(spec):
     d = dict(spec, name="Skid", model="x")
     d.pop("sample_status", None)
     return Device(d)
+
+
+class ProoferTest(unittest.TestCase):
+    """"Never heat above 40 C" with a temperature part: a real limit, not advice (feedback F2)."""
+    def test_heat_limit_and_door(self):
+        parts = [{"kind": "heater", "name": "heater", "pin": 17}, {"kind": "temperature", "name": "temperature"},
+                 {"kind": "door", "name": "door", "pin": 27}, {"kind": "fan", "name": "fan", "pin": 22}]
+        out = apply_guidance(spec_from_parts(parts), "Never heat above 40 C. Never run the heater with the door open. "
+                             "Never run the steamer with the door open.", tests_from_parts(parts))
+        rep = out["report"]
+        self.assertTrue(rep[0]["enforced"] and rep[1]["enforced"])
+        self.assertIn("no action matches", rep[2]["why"])
+        rules = [r["rule"] for r in _fn(out["spec"], "turn_on_heater")["requires"]]
+        self.assertEqual(rules, ["temperature_c < 40", "not door_open"])
+        self.assertTrue(any(t["when"] == "temperature_c > 40" and t["call"] == "all_off" for t in out["spec"]["triggers"]))
+        self.assertTrue(any(t["id"] == "guidance-turn_on_heater-temperature_c" for t in out["tests"]))
+        d = device(out["spec"])
+        with self.assertRaises(Blocked):
+            d.check("turn_on_heater", {}, {"temperature_c": 45.0, "door_open": False})
+        with self.assertRaises(Blocked):
+            d.check("turn_on_heater", {}, {"temperature_c": None, "door_open": False})
+        d.check("turn_on_heater", {}, {"temperature_c": 30.0, "door_open": False})
 
 
 class GuidanceTest(unittest.TestCase):
