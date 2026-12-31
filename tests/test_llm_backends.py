@@ -95,6 +95,7 @@ class Backends(unittest.TestCase):
         finally:
             os.environ.pop("KORVENA_LLM_KEY", None)
             srv.shutdown()
+            srv.server_close()
         self.assertTrue(lamp.on)
         self.assertIn("on now", json.dumps(out))
         path, auth, first = reqs[0]
@@ -117,8 +118,81 @@ class Backends(unittest.TestCase):
             doctor.check_openai_model(rep, Device(SPEC, HERE), url, "local")
         finally:
             srv.shutdown()
+            srv.server_close()
         levels = {i["area"]: i["level"] for i in rep.items}
         self.assertEqual(levels, {"model server": "WARN", "model": "OK"})
+
+
+def garbling_ollama(requests, also_fail_retry=False, error="XML syntax error on line 3: element <function> closed by </parameter>"):
+    """An Ollama that answers 500 when tools are declared (the model wrote a tool call it could not
+    parse), and a JSON call as plain text when they are not."""
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            requests.append(body)
+            if body.get("tools") or also_fail_retry:
+                raw = json.dumps({"error": error}).encode()
+                self.send_response(500)
+            else:
+                done = any("Result:" in (m.get("content") or "") for m in body["messages"])
+                text = "The lamp is on now." if done else '{"name": "turn_on", "arguments": {}}'
+                raw = json.dumps({"message": {"role": "assistant", "content": text}}).encode()
+                self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+class GarbledToolCalls(unittest.TestCase):
+    def test_retry_reads_the_call_as_text_and_it_runs_through_the_checks(self):
+        reqs = []
+        srv = garbling_ollama(reqs)
+        try:
+            lamp = Lamp()
+            rt = Runtime(Device(SPEC), lamp, Ollama(f"http://127.0.0.1:{srv.server_address[1]}", "qwen3.5:4b"))
+            out = rt.handle("turn the lamp on")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertTrue(lamp.on)
+        self.assertIn("turn_on", lamp.calls)
+        self.assertEqual([c["name"] for c in out["calls"]], ["turn_on"])
+        retry = reqs[1]
+        self.assertNotIn("tools", retry)
+        self.assertIn("turn_on()", retry["messages"][0]["content"])
+        self.assertTrue(all(m["role"] != "tool" and "tool_calls" not in m for m in r["messages"])
+                        for r in reqs if "tools" not in r)
+
+    def test_second_failure_still_raises(self):
+        reqs = []
+        srv = garbling_ollama(reqs, also_fail_retry=True)
+        try:
+            llm = Ollama(f"http://127.0.0.1:{srv.server_address[1]}", "qwen3.5:4b")
+            with self.assertRaises(Exception):
+                llm.chat([{"role": "user", "content": "hi"}], [{"type": "function", "function": {"name": "turn_on"}}])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertEqual(len(reqs), 2)
+
+    def test_out_of_memory_is_not_retried(self):
+        reqs = []
+        srv = garbling_ollama(reqs, error="model requires more system memory (5.1 GiB) than is available")
+        try:
+            llm = Ollama(f"http://127.0.0.1:{srv.server_address[1]}", "qwen3.5:4b")
+            with self.assertRaises(Exception):
+                llm.chat([{"role": "user", "content": "hi"}], [{"type": "function", "function": {"name": "turn_on"}}])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertEqual(len(reqs), 1)
 
 
 if __name__ == "__main__":

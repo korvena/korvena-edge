@@ -13,6 +13,7 @@ import os
 import re
 import threading
 import time
+import urllib.error
 import urllib.request
 from collections import Counter, deque
 
@@ -44,10 +45,26 @@ class Ollama:
         self.url, self.model, self.num_ctx = url.rstrip("/"), model, num_ctx
 
     def chat(self, messages, tools):
-        body = json.dumps({"model": self.model, "messages": messages, "tools": tools, "stream": False,
-                           "think": False, "keep_alive": _keep_alive(),
-                           "options": {"temperature": 0, "num_ctx": self.num_ctx}}).encode()
-        req = urllib.request.Request(f"{self.url}/api/chat", body, {"Content-Type": "application/json"})
+        try:
+            return self._post(messages, tools)
+        except urllib.error.HTTPError as e:
+            detail = _error_text(e)
+            if not tools or e.code != 500 or "memory" in detail.lower():
+                raise
+            # The model wrote a tool call Ollama could not parse (Qwen 3.5 writes them as XML and sometimes
+            # closes a tag wrongly) and Ollama answers 500. Ask once more without native tools, with the
+            # actions listed in the prompt, and read the JSON it writes. The calls still go through every
+            # check; if this fails too, the error goes up and the caller stops, as before.
+            res = self._post(with_tool_hint(messages, tools), None)
+            res.setdefault("message", {})["recovered"] = f"text tool call after: {detail[:120]}"
+            return res
+
+    def _post(self, messages, tools):
+        body = {"model": self.model, "messages": messages, "stream": False, "think": False,
+                "keep_alive": _keep_alive(), "options": {"temperature": 0, "num_ctx": self.num_ctx}}
+        if tools:
+            body["tools"] = tools
+        req = urllib.request.Request(f"{self.url}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=600) as r:
             return json.load(r)
 
@@ -141,6 +158,43 @@ def make_llm(url, model, num_ctx=4096, api=None):
     if api != "ollama":
         raise ValueError(f"unknown model API {api!r}: use ollama or openai")
     return Ollama(url, model, num_ctx)
+
+
+def _error_text(e):
+    try:
+        raw = e.read().decode("utf-8", "replace")
+        return str(json.loads(raw).get("error") or raw)
+    except (ValueError, AttributeError, OSError):
+        return str(e)
+
+
+def with_tool_hint(messages, tools):
+    """The same conversation for a reply without native tools: the actions are listed in the system
+    message and the model is asked to write each call as JSON, which text_calls reads."""
+    lines = []
+    for t in tools or []:
+        f = t.get("function") or {}
+        params = list(((f.get("parameters") or {}).get("properties") or {}))
+        lines.append(f"- {f.get('name')}({', '.join(params)}): {(f.get('description') or '')[:160]}")
+    hint = ("Tool calling is unavailable for this reply. To call an action, reply with only JSON, one object "
+            'per call: {"name": "<action>", "arguments": {...}}. To call nothing, reply in plain words. '
+            "Actions:\n" + "\n".join(lines))
+    msgs = [dict(m) for m in messages]
+    if msgs and msgs[0].get("role") == "system":
+        msgs[0]["content"] = f"{msgs[0].get('content') or ''}\n\n{hint}"
+    else:
+        msgs.insert(0, {"role": "system", "content": hint})
+    # Earlier native tool calls and tool results stay as plain text, since no tools are declared now.
+    out = []
+    for m in msgs:
+        if m.get("tool_calls"):
+            calls = [{"name": c.get("function", {}).get("name"), "arguments": c.get("function", {}).get("arguments")}
+                     for c in m["tool_calls"]]
+            m = {"role": m.get("role", "assistant"), "content": ((m.get("content") or "") + " " + json.dumps(calls)).strip()}
+        elif m.get("role") == "tool":
+            m = {"role": "user", "content": f"Result: {m.get('content') or ''}"}
+        out.append(m)
+    return out
 
 
 def text_calls(content, names):
