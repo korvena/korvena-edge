@@ -175,7 +175,7 @@ Write a `device.json` by hand (see `examples/` and `docs-machine-builders.md`), 
 - `korvena-edge manual` turns the register table from a machine's manual into readings and commands;
 - the playground's **Connect your machine** panel maps Modbus readings and commands without editing files.
 
-Adapters: Python handlers, HTTP, serial, Modbus TCP/RTU, MQTT, CAN, ROS 2 and a firmware safety core for microcontrollers.
+Adapters: Python handlers, HTTP, serial, Modbus TCP/RTU, MQTT, CAN, ROS 2, MAVLink drones (ArduPilot) and a firmware safety core for microcontrollers.
 
 ## What it is not
 

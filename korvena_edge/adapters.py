@@ -19,6 +19,8 @@ device.json "adapter":
       a ROS 2 (or ROS 1) robot through rosbridge: topics and services; see Ros2Adapter
   {"type": "mqtt", "host": "192.168.1.20", "status": {...}, "functions": {...}}
       an MQTT broker (Mosquitto, Home Assistant, Node-RED, Zigbee2MQTT, Tasmota, ESPHome); see MqttAdapter
+  {"type": "mavlink", "url": "tcp:127.0.0.1:5760", "mission": {...}}
+      a multirotor drone's flight controller (ArduPilot) over MAVLink; see mavlink.py
 """
 import importlib.util
 import json
@@ -1431,6 +1433,11 @@ def _make(device, a, key):
     if a.get("type") in ("ros2", "ros", "rosbridge"):
         opts = {k: a[k] for k in ("status", "functions", "timeout_s", "stale_s", "throttle_ms") if k in a}
         return Ros2Adapter(a["url"], status_function=device.status_function, **opts)
+    if a.get("type") == "mavlink":
+        from .mavlink import MavlinkAdapter
+        opts = {k: a[k] for k in ("functions", "timeout_s", "stale_s", "mission", "cruise_speed_ms", "return_home",
+                                  "arrive_m", "sysid", "compid") if k in a}
+        return MavlinkAdapter(a.get("url", "tcp:127.0.0.1:5760"), status_function=device.status_function, **opts)
     if a.get("type") == "mqtt":
         opts = {k: a[k] for k in ("port", "status", "functions", "username", "password_env", "tls", "ca_file",
                                   "client_id", "keepalive_s", "timeout_s", "stale_s") if k in a}
