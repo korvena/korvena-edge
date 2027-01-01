@@ -186,6 +186,19 @@ Adapters: Python handlers, HTTP, serial, Modbus TCP/RTU, MQTT, CAN, ROS 2, MAVLi
 
 [getkorvena.com](https://getkorvena.com) is the hosted side, free to start: describe a machine in plain words and get a `device.json` with a 3D simulator, fine-tune the model on your machine's manuals, host the model for small boards, get an email when a machine hits STOP, and share builds in the community gallery. Korvena Edge works fully without it.
 
+## A model tuned for machines: Iyakki 1.5B (preview)
+
+[Iyakki 1.5B](https://huggingface.co/arunrajiah/iyakki-1.5b) is Qwen2.5-1.5B-Instruct fine-tuned to operate machines through Korvena Edge: call the right function, read the status first, and stop with a reason when a fault leaves nothing safe to do. The 4-bit file is 986 MB, small enough for a Raspberry Pi 5. In our simulated tests it reached 5 of 5 goals where the base model reached none, and got 40 of 46 ordinary requests right (base: 38). Licence: Apache-2.0.
+
+```bash
+pip install huggingface_hub
+hf download arunrajiah/iyakki-1.5b iyakki-1.5b-Q4_K_M.gguf Modelfile --local-dir iyakki
+cd iyakki && ollama create iyakki -f Modelfile && cd ..
+korvena-edge run --device kits/library/desk-rover/device.json --model iyakki
+```
+
+It is a preview, tested in simulation only. Your rules keep the machine safe, not the model: see the model card for what it gets wrong.
+
 ## Measured, not claimed
 
 `eval/` runs the real runtime against simulated machines with fixed prompts. Results for the default model are in `eval/results/` and on [getkorvena.com/eval](https://getkorvena.com/eval).
