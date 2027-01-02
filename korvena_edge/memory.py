@@ -40,9 +40,15 @@ class Memory:
         if path and os.path.exists(path):
             try:
                 with open(path) as f:
-                    self.notes = [json.loads(line) for line in f if line.strip()]
-            except (OSError, ValueError):
-                self.notes = []  # a damaged file loses the notes, never the machine
+                    for line in f:
+                        try:
+                            n = json.loads(line) if line.strip() else None
+                        except ValueError:
+                            continue  # a damaged line loses that note only
+                        if isinstance(n, dict):
+                            self.notes.append(n)
+            except OSError:
+                self.notes = []  # an unreadable file loses the notes, never the machine
         self._ids = itertools.count(max([n.get("id", 0) for n in self.notes], default=0) + 1)
 
     def add(self, kind, text, **extra):

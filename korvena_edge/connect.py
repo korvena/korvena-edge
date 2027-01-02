@@ -36,18 +36,30 @@ def path(device):
     return os.path.join(licence.state_dir(os.path.join(device.base_dir, "device.json")), "connection.json")
 
 
-def load(device):
+class ConnectionFileError(Exception):
+    """connection.json is there but unreadable: refusing beats quietly using device.json's other target."""
+
+
+def load(device, strict=False):
+    p = path(device)
     try:
-        with open(path(device), encoding="utf-8") as f:
+        with open(p, encoding="utf-8") as f:
             c = json.load(f)
-        return c if isinstance(c, dict) and isinstance(c.get("adapter"), dict) else None
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return None
+    except (OSError, ValueError) as e:
+        if strict:
+            raise ConnectionFileError(f"{p} is damaged ({e}); fix or delete it, then connect the machine again")
+        return None
+    ok = isinstance(c, dict) and isinstance(c.get("adapter"), dict)
+    if not ok and strict:
+        raise ConnectionFileError(f"{p} has no adapter section; fix or delete it, then connect the machine again")
+    return c if ok else None
 
 
 def saved(device):
     """The adapter the playground connected, or None (make_adapter uses it instead of device.json's)."""
-    c = load(device)
+    c = load(device, strict=True)
     return c["adapter"] if c else None
 
 

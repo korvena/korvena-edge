@@ -25,7 +25,7 @@ import json
 import re
 
 from .device import Device
-from .rules import compile_rule
+from .rules import _is_none, compile_rule
 
 ID = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -85,6 +85,8 @@ static KS_UNUSED ks_v knone(void) { return ks_mk(KS_NONE); }
 static KS_UNUSED ks_v kmissing(void) { return ks_mk(KS_MISSING); }
 static KS_UNUSED ks_v klist(const ks_v *items, int n, int is_set) { ks_v v = ks_mk(KS_LIST); v.items = items; v.len = n; v.is_set = (unsigned char)is_set; return v; }
 static KS_UNUSED ks_v ks_get(ks_ctx *c, ks_v v) { if (v.t == KS_MISSING) c->err = 1; return v; }
+/* A null reading is unknown: `not x`, `x != y` and `x not in y` on it block, as in Python. */
+static KS_UNUSED ks_v ks_known(ks_ctx *c, ks_v v) { if (v.t == KS_NONE) c->err = 1; return v; }
 static KS_UNUSED int ks_isnum(ks_v v) { return v.t == KS_NUM || v.t == KS_BOOL; }
 
 static KS_UNUSED int ks_truth(ks_ctx *c, ks_v v) {
@@ -388,7 +390,8 @@ class Generator:
             return "kb(" + op.join(f"ks_truth(c, {self.expr(v, fn)})" for v in node.values) + ")"
         if isinstance(node, ast.UnaryOp):
             if isinstance(node.op, ast.Not):
-                return f"kb(!ks_truth(c, {self.expr(node.operand, fn)}))"
+                inner = self.expr(node.operand, fn)
+                return f"kb(!ks_truth(c, {inner if _is_none(node.operand) else f'ks_known(c, {inner})'}))"
             if isinstance(node.op, ast.USub):
                 return f"ks_neg(c, {self.expr(node.operand, fn)})"
             if isinstance(node.op, ast.UAdd):
@@ -414,7 +417,10 @@ class Generator:
                                if left.value in fn.args else "0")
                     parts.append(present if isinstance(op, ast.In) else f"!{present}")
                 else:
-                    parts.append(f"ks_cmp(c, {names[type(op)]}, {self.expr(left, fn)}, {self.expr(right, fn)})")
+                    a, b = self.expr(left, fn), self.expr(right, fn)
+                    if isinstance(op, (ast.NotEq, ast.NotIn)) and not (_is_none(left) or _is_none(right)):
+                        a, b = f"ks_known(c, {a})", f"ks_known(c, {b})"
+                    parts.append(f"ks_cmp(c, {names[type(op)]}, {a}, {b})")
                 left = right
             return "kb(" + " && ".join(parts) + ")"
         if isinstance(node, (ast.List, ast.Tuple, ast.Set)):

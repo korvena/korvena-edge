@@ -14,6 +14,7 @@ status becomes true, has held true for `for_s` seconds, or on a timer. Every cal
 """
 import json
 import os
+import math
 import re
 import time
 from collections import defaultdict, deque
@@ -23,6 +24,10 @@ from .spec import SpecVersionError, upgrade as _upgrade_spec
 
 SAFETY = ("read", "act", "confirm", "never")
 
+
+
+# Trigger calls that make a machine safer; such triggers fire when their rule cannot be checked.
+STOP_NAME = re.compile(r"(stop|turn_off|switch_off|shut|close|halt|disarm|land|pause|estop|emergency)", re.I)
 
 class Blocked(Exception):
     """Refused by the safety layer (range, rule, rate limit, never)."""
@@ -136,6 +141,10 @@ class Trigger:
         self.start = spec.get("start")
         self.call = spec.get("call")
         self.args = spec.get("args") or {}
+        # fail_closed: fire when the rule cannot be checked (a reading is missing, the status read failed).
+        # None = decided by the device: on for triggers that stop, pause or turn something off.
+        self.fail_closed_spec = spec.get("fail_closed")
+        self.fail_closed = False
         if bool(self.start) == bool(self.call):
             raise DeviceError(f"trigger {self.name} needs exactly one of start (a goal) or call (a function)")
 
@@ -250,6 +259,11 @@ class Device:
                 raise DeviceError(f"trigger {t.name}: no goal named {t.start}")
             if t.call and t.call not in self.functions:
                 raise DeviceError(f"trigger {t.name}: no function named {t.call}")
+            if t.fail_closed_spec is not None:
+                t.fail_closed = bool(t.fail_closed_spec) and bool(t.call)
+            else:
+                t.fail_closed = bool(t.call) and (t.call in (self.emergency_function, self.pause_function)
+                                                  or bool(STOP_NAME.match(t.call)))
         if (self.goals or self.triggers) and not self.status_function:
             raise DeviceError("goals and triggers need a status_function to watch")
         notes = spec.get("notes") or []
@@ -357,7 +371,7 @@ class Device:
                     if not ok:
                         raise Blocked(message)
             if f.rate:
-                now = time.time() if now is None else now
+                now = time.monotonic() if now is None else now
                 q = self._calls[name]
                 while q and now - q[0] > f.rate[1]:
                     q.popleft()
@@ -379,6 +393,8 @@ def _check_value(spec, v, path):
                 raise Invalid(f"{path} must be a number")
         if isinstance(v, bool) or not isinstance(v, (int, float)):
             raise Invalid(f"{path} must be a number")
+        if not math.isfinite(v):  # NaN passes every < and > check, so it is refused here
+            raise Invalid(f"{path} must be a finite number")
         if t == "integer":
             if v != int(v):
                 raise Invalid(f"{path} must be a whole number")

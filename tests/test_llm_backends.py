@@ -82,7 +82,8 @@ class Backends(unittest.TestCase):
         self.assertEqual(out[1]["tool_calls"][0]["function"]["arguments"], '{"a": 1}')
         got = OpenAICompat.from_openai({"choices": [{"message": {"tool_calls": [
             {"id": "x", "function": {"name": "turn_on", "arguments": "not json"}}]}}]})
-        self.assertEqual(got["message"]["tool_calls"][0]["function"]["arguments"], {})
+        # bad JSON is kept as _raw so the safety layer refuses it, never run with defaults
+        self.assertEqual(got["message"]["tool_calls"][0]["function"]["arguments"], {"_raw": "not json"})
 
     def test_runtime_through_openai_server(self):
         reqs = []

@@ -266,7 +266,7 @@ class _LineIO:
 
     def _fill(self, deadline):
         """Read what has arrived, waiting until the deadline. False on timeout."""
-        left = deadline - time.time()
+        left = deadline - time.monotonic()
         if left <= 0:
             return False
         src = self.sock if self.sock is not None else self.fd
@@ -282,7 +282,7 @@ class _LineIO:
     def drain(self):
         """Drop bytes left over from an earlier exchange that timed out."""
         self.buf = b""
-        while self._fill(time.time() + 0.001):
+        while self._fill(time.monotonic() + 0.001):
             self.buf = b""
 
     def read_exact(self, n, deadline):
@@ -350,10 +350,12 @@ class SerialAdapter(_NoReset):
                 self.io.open()
                 for line in lines:
                     self.io.write((line + self.eol).encode())
-                    deadline = time.time() + self.timeout
+                    deadline = time.monotonic() + self.timeout
                     while True:
                         r = self.io.readline(deadline)
                         if r is None:
+                            # A late reply would be read as the next command's answer: start clean next time.
+                            self.io.close()
                             raise DeviceCallError(f"no reply to {line!r} within {self.timeout:g} s")
                         if not r:
                             continue
@@ -492,6 +494,8 @@ class ModbusAdapter(_NoReset):
             except (OSError, struct.error, IndexError) as e:
                 self.close()
                 raise DeviceCallError(f"could not talk to {self.where}: {e}")
+            except (ValueError, TypeError, OverflowError) as e:  # a value that cannot be written (NaN, text)
+                raise DeviceCallError(f"{name}: cannot write that value ({e})")
 
 
 def _crc16(data):
@@ -527,12 +531,12 @@ class ModbusRtuAdapter(ModbusAdapter):
     def _request(self, pdu):
         self.io.open()
         self.io.drain()
-        wait = self.last + self.gap - time.time()
+        wait = self.last + self.gap - time.monotonic()
         if wait > 0:
             time.sleep(wait)
         frame = bytes([self.unit]) + pdu
         self.io.write(frame + struct.pack("<H", _crc16(frame)))
-        deadline = time.time() + self.timeout
+        deadline = time.monotonic() + self.timeout
         try:
             head = self.io.read_exact(2, deadline)
             if head is None:
@@ -550,7 +554,7 @@ class ModbusRtuAdapter(ModbusAdapter):
             if not rest:
                 raise DeviceCallError(f"reply from unit {self.unit} was cut off")
         finally:
-            self.last = time.time()
+            self.last = time.monotonic()
         reply = head + rest
         if struct.unpack("<H", reply[-2:])[0] != _crc16(reply[:-2]):
             raise DeviceCallError(f"reply from unit {self.unit} failed its checksum (wiring, baud or parity?)")
@@ -723,12 +727,12 @@ class MqttAdapter(_NoReset):
                 with self.cond:
                     self.connected, self.error = True, None
                     self.cond.notify_all()
-                delay, last_ping = 1, time.time()
+                delay, last_ping = 1, time.monotonic()
                 self.sock.settimeout(1)
                 while not self._stop.is_set():
-                    if time.time() - last_ping > self.keepalive / 2:
+                    if time.monotonic() - last_ping > self.keepalive / 2:
                         self._send(b"\xc0\x00")
-                        last_ping = time.time()
+                        last_ping = time.monotonic()
                     try:
                         head = self.sock.recv(1)
                     except socket.timeout:
@@ -764,7 +768,7 @@ class MqttAdapter(_NoReset):
                 pid, rest = rest[:2], rest[2:]
                 self._send((b"\x40\x02" if qos == 1 else b"\x50\x02") + pid)
             with self.cond:
-                self.values[topic] = (time.time(), rest)
+                self.values[topic] = (time.monotonic(), rest)
                 self.cond.notify_all()
         elif kind == 4:  # PUBACK
             pid = struct.unpack(">H", data[:2])[0]
@@ -807,7 +811,7 @@ class MqttAdapter(_NoReset):
         self._wait_connected()
         with self.cond:
             self.cond.wait_for(lambda: all(t in self.values for t in self.topics), self.timeout)
-            out, missing, stale, now = {}, [], [], time.time()
+            out, missing, stale, now = {}, [], [], time.monotonic()
             if self.status_topic:
                 t, v = self._value(self.status_topic)
                 if t is None:
@@ -989,7 +993,7 @@ class CanAdapter(_NoReset):
             if cid & (CAN_ERR_FLAG | CAN_RTR_FLAG):
                 continue
             with self.cond:
-                self.frames[cid & 0x1FFFFFFF] = (time.time(), data[:min(dlc, 8)])
+                self.frames[cid & 0x1FFFFFFF] = (time.monotonic(), data[:min(dlc, 8)])
                 self.cond.notify_all()
 
     def close(self):
@@ -1045,7 +1049,7 @@ class CanAdapter(_NoReset):
     def status(self):
         with self.cond:
             self.cond.wait_for(lambda: all(i in self.frames for i in self.status_map), self.timeout)
-            now, out, missing, stale = time.time(), {}, [], []
+            now, out, missing, stale = time.monotonic(), {}, [], []
             for cid, fields in self.status_map.items():
                 got = self.frames.get(cid)
                 if got is None:
@@ -1069,7 +1073,10 @@ class CanAdapter(_NoReset):
                 return self.status()
             raise DeviceCallError(f"no CAN mapping for {name} in device.json")
         cid = _can_id(f["id"])
-        data = self._encode(f.get("data") or [], args, name)
+        try:
+            data = self._encode(f.get("data") or [], args, name)
+        except (ValueError, TypeError) as e:  # NaN or text where a number goes
+            raise DeviceCallError(f"{name}: cannot send that value ({e})")
         c = f.get("confirm")
         if c:
             ccid = _can_id(c["id"])
@@ -1262,7 +1269,7 @@ class Ros2Adapter(_NoReset):
                     m = json.loads(ws.recv())
                     with self.cond:
                         if m.get("op") == "publish":
-                            self.msgs[m.get("topic")] = (time.time(), m.get("msg"))
+                            self.msgs[m.get("topic")] = (time.monotonic(), m.get("msg"))
                         elif m.get("op") == "service_response":
                             self.replies[m.get("id")] = m
                         elif m.get("op") == "status" and m.get("level") == "error":
@@ -1295,7 +1302,7 @@ class Ros2Adapter(_NoReset):
         self._ws()
         with self.cond:
             self.cond.wait_for(lambda: all(t in self.msgs for t in self.topics), self.timeout)
-            now, out, missing, stale = time.time(), {}, [], []
+            now, out, missing, stale = time.monotonic(), {}, [], []
             for k, f in self.status_map.items():
                 got = self.msgs.get(f["topic"])
                 if got is None:

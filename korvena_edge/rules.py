@@ -96,6 +96,17 @@ def compile_rule(expr):
     return tree.body
 
 
+def _is_none(node):
+    return (isinstance(node, ast.Constant) and node.value is None) or (isinstance(node, ast.Name) and node.id == "None")
+
+
+def _name(node):
+    try:
+        return ast.unparse(node)
+    except Exception:  # noqa: BLE001
+        return "a field"
+
+
 def evaluate(node, env):
     if isinstance(node, ast.Constant):
         return node.value
@@ -118,18 +129,27 @@ def evaluate(node, env):
         return all(vals) if isinstance(node.op, ast.And) else any(vals)
     if isinstance(node, ast.UnaryOp):
         v = evaluate(node.operand, env)
+        if v is None and isinstance(node.op, ast.Not) and not _is_none(node.operand):
+            # A missing reading is unknown, not false: `not door_open` must not pass when the sensor is silent.
+            raise RuleError(f"{_name(node.operand)} has no reading")
         return (not v) if isinstance(node.op, ast.Not) else -v
     if isinstance(node, ast.IfExp):
         return evaluate(node.body, env) if evaluate(node.test, env) else evaluate(node.orelse, env)
     if isinstance(node, ast.BinOp):
         return _BIN[type(node.op)](evaluate(node.left, env), evaluate(node.right, env))
     if isinstance(node, ast.Compare):
-        left = evaluate(node.left, env)
+        left, lnode = evaluate(node.left, env), node.left
         for op, comp in zip(node.ops, node.comparators):
             right = evaluate(comp, env)
+            if isinstance(op, (ast.NotEq, ast.NotIn)):
+                # `mode != "run"` or `x not in [...]` would pass on a missing reading; unknown stays unknown.
+                # Comparing with None itself (`x != None`) is how a rule checks for a reading, so it is kept.
+                for v, n in (() if _is_none(lnode) or _is_none(comp) else ((left, lnode), (right, comp))):
+                    if v is None:
+                        raise RuleError(f"{_name(n)} has no reading")
             if not _CMP[type(op)](left, right):
                 return False
-            left = right
+            left, lnode = right, comp
         return True
     if isinstance(node, (ast.List, ast.Tuple)):
         return _sized([evaluate(e, env) for e in node.elts])

@@ -167,10 +167,16 @@ def make_handler(rt, token):
 
         def do_POST(self):
             if self.path == "/api/stop" and self._same_site():
-                out = rt.emergency(source=f"stop button {self.client_address[0]}")
-                from . import setup
-                setup.mark_stop(rt)
-                return self._send(200, out)
+                try:
+                    out = rt.emergency(source=f"stop button {self.client_address[0]}")
+                except Exception as e:  # noqa: BLE001  the person pressing STOP always gets an answer
+                    out = {"ok": False, "message": f"Emergency stop FAILED: {e}. Use the physical stop."}
+                try:
+                    from . import setup
+                    setup.mark_stop(rt)
+                except Exception:  # noqa: BLE001
+                    pass
+                return self._send(200 if out.get("ok") else 500, out)
             if not self._authed():
                 return self._send(401 if token else 403, {"error": "token required" if token else "this page only answers itself"})
             if self.path == "/mcp":

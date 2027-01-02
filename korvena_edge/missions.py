@@ -13,6 +13,7 @@ approvals and logging are exactly the same as for a person's request.
 An emergency stop or a pause phrase halts the goal and turns autonomy off until
 a person turns it back on.
 """
+import ast
 import itertools
 import json
 import threading
@@ -36,7 +37,7 @@ LOOP_STOP_AT = 4
 class Supervisor:
     def __init__(self, runtime, clock=None):
         self.rt = runtime
-        self.clock = clock or time.time
+        self.clock = clock or time.monotonic  # not the wall clock: an NTP jump must not fire or freeze timers
         self.enabled = runtime.device.autonomy_enabled
         self.mission = None
         self.queue = deque(maxlen=5)
@@ -99,19 +100,13 @@ class Supervisor:
         if not self.enabled:
             return {"skipped": "autonomy off"}
         now = self.clock()
-        try:
-            status = self.rt.status()
-        except DeviceCallError as e:
-            self.last_error = f"could not read status: {e}"
+        env = self._read()
+        if env is None:
+            # Status lost: nothing can be checked, so triggers that stop the machine fire (fail closed).
+            fired = self._triggers(None, now)
             if self.mission:
                 self._finish("error", self.last_error)
-            return {"error": self.last_error}
-        self.last_status = status if isinstance(status, dict) else {}
-        env = dict(self.last_status)
-        env["status"] = self.last_status
-        if self.rt.baseline:
-            for k, v in self.rt.baseline.rule_env().items():
-                env.setdefault(k, v)
+            return {"error": self.last_error, **({"fired": fired} if fired else {})}
         fired = self._triggers(env, now)
 
         if not self.mission and self.queue:
@@ -121,7 +116,7 @@ class Supervisor:
         if not m:
             return {"fired": fired}
         goal = self.rt.device.goals[m["goal"]]
-        if goal.done_when is not None and _true(goal.done_when, env):
+        if goal.done_when is not None and _check(goal.done_when, env):
             self._finish("done", "goal reached")
             return {"fired": fired, "finished": "done"}
         if now - m["started"] > goal.timeout_s:
@@ -130,17 +125,44 @@ class Supervisor:
         if m["steps"] >= goal.max_steps:
             self._finish("gave_up", f"not done after {goal.max_steps} steps")
             return {"fired": fired, "finished": "gave_up"}
-        if goal.wait_while is not None and _true(goal.wait_while, env):
+        ww = _check(goal.wait_while, env) if goal.wait_while is not None else False
+        if ww or (ww is None and _fail_closed(goal.wait_while, env)):  # a missing reading: keep waiting
             return {"fired": fired, "waiting": goal.wait_while_text}
         step = self._plan_step(goal, m)
         return {"fired": fired, "step": step}
 
+    def _read(self):
+        """The rule environment from a fresh status read, or None when the status could not be read."""
+        try:
+            status = self.rt.status()
+        except Exception as e:  # noqa: BLE001  a device error or an adapter bug: either way, no readings
+            self.last_error = f"could not read status: {e}"
+            return None
+        self.last_status = status if isinstance(status, dict) else {}
+        env = dict(self.last_status)
+        env["status"] = self.last_status
+        if self.rt.baseline:
+            for k, v in self.rt.baseline.rule_env().items():
+                env.setdefault(k, v)
+        return env
+
     def _triggers(self, env, now):
+        """env None = the status could not be read: only fail-closed triggers are considered, and they
+        count their rule as holding."""
         fired = []
+
+        def holds(t):
+            if env is None:
+                return bool(t.fail_closed)
+            v = _check(t.when, env)
+            return _fail_closed(t.when, env) if (v is None and t.fail_closed) else bool(v)
+
         for t in self.rt.device.triggers:
+            if env is None and not t.fail_closed:
+                continue
             due = False
             if t.when is not None and t.for_s is not None:
-                if not _true(t.when, env):
+                if not holds(t):
                     self._since.pop(t.name, None)
                     continue
                 since = self._since.setdefault(t.name, now)
@@ -151,7 +173,7 @@ class Supervisor:
                 self._since[t.name] = now
                 due = True
             elif t.when is not None:
-                cur = _true(t.when, env)
+                cur = holds(t)
                 prev = self._prev.get(t.name, False)
                 self._prev[t.name] = cur
                 due = cur and not prev
@@ -161,7 +183,7 @@ class Supervisor:
                 last = self._last_every.setdefault(t.name, now)
                 if now - last >= t.every_s:
                     self._last_every[t.name] = now
-                    due = t.when is None or _true(t.when, env)
+                    due = t.when is None or holds(t)
             if not due:
                 continue
             fired.append(t.name)
@@ -171,6 +193,14 @@ class Supervisor:
                 self.rt._ctx.kind = "trigger"
                 try:
                     out, outcome = self.rt.execute(t.call, dict(t.args), source=f"trigger {t.name}")
+                except Exception as e:  # noqa: BLE001  logged, and the other triggers still run
+                    outcome = "device_error"
+                    self.last_error = f"trigger {t.name} failed: {e}"[:200]
+                    try:
+                        self.rt._log(source=f"trigger {t.name}", name=t.call, args=dict(t.args), outcome="device_error",
+                                     message=self.last_error)
+                    except Exception:  # noqa: BLE001
+                        pass
                 finally:
                     self.rt._ctx.kind = None
                 if self.mission:
@@ -198,22 +228,34 @@ class Supervisor:
                 f"{hint}What is the next step?")
         msgs = [{"role": "system", "content": self.rt.device.mission_prompt(goal)}, {"role": "user", "content": user}]
         t0 = time.time()
-        try:
-            sf = self.rt.device.status_function  # the status is already in the prompt, fresh each step
-            tools = [t for t in self.rt.device.tools() if t.get("function", {}).get("name") != sf]
-            res = self.rt.llm.chat(msgs, tools)
-        except Exception as e:  # noqa: BLE001  model down: stop the goal, never act blind
-            self._finish("error", f"model unavailable: {str(e)[:120]}")
+        sf = self.rt.device.status_function  # the status is already in the prompt, fresh each step
+        tools = [t for t in self.rt.device.tools() if t.get("function", {}).get("name") != sf]
+        gen = self.rt._estop_gen
+        res, err, acted = self._ask_watching(msgs, tools, m, gen)
+        if self.rt._estop_gen != gen or not self.enabled or self.mission is not m:
+            m["steps"] -= 1
+            return {"discarded": "stopped while the model was planning"}
+        if err is not None:  # model down: stop the goal, never act blind
+            self._finish("error", f"model unavailable: {str(err)[:120]}")
             return {"error": "model unavailable"}
-        msg = res.get("message", {})
+        if acted:  # a trigger acted while the model thought: its plan is for a status that is gone
+            m["steps"] -= 1
+            return {"discarded": f"trigger {', '.join(acted)} acted while the model was planning"}
+        msg = res.get("message", {}) if isinstance(res, dict) else {}
+        msg = msg if isinstance(msg, dict) else {}
         reply = msg.get("content") or ""
-        tcs = (msg.get("tool_calls") or text_calls(reply, set(self.rt.device.functions)))[:MAX_CALLS_PER_STEP]
+        reply = reply if isinstance(reply, str) else str(reply)
+        tcs = msg.get("tool_calls") or text_calls(reply, set(self.rt.device.functions))
+        tcs = tcs[:MAX_CALLS_PER_STEP] if isinstance(tcs, list) else []
         made = []
         self.rt._ctx.text, self.rt._ctx.kind = f"goal {goal.name}", None
         try:
             for tc in tcs:
-                fn = tc.get("function", {})
-                name, args = fn.get("name", ""), fn.get("arguments") or {}
+                if self.rt._estop_gen != gen or not self.enabled:
+                    break
+                fn = tc.get("function") if isinstance(tc, dict) else None
+                fn = fn if isinstance(fn, dict) else {}
+                name, args = str(fn.get("name") or ""), fn.get("arguments") or {}
                 if isinstance(args, str):
                     try:
                         args = json.loads(args)
@@ -250,6 +292,32 @@ class Supervisor:
             else:
                 m["refused"] = 0
         return {"calls": made, "reply": reply[:300], "wall_s": round(time.time() - t0, 2)}
+
+    def _ask_watching(self, msgs, tools, m, gen):
+        """Ask the model in a worker thread and keep checking triggers while it thinks, so a stop rule is
+        never held up by a slow model. Returns (reply, error, names of triggers that made a call)."""
+        box = {}
+
+        def ask():
+            try:
+                box["res"] = self.rt.llm.chat(msgs, tools)
+            except Exception as e:  # noqa: BLE001
+                box["err"] = e
+
+        th = threading.Thread(target=ask, daemon=True, name="korvena-plan")
+        th.start()
+        acted = []
+        every = max(0.2, float(getattr(self.rt.device, "tick_s", 1) or 1))
+        calls = {t.name for t in self.rt.device.triggers if t.call}
+        while True:
+            th.join(every)
+            if not th.is_alive():
+                break
+            if self.rt._estop_gen != gen or not self.enabled or self.mission is not m:
+                return None, None, acted  # the caller discards it; the thread's late answer is never used
+            env = self._read()
+            acted += [n for n in self._triggers(env, self.clock()) if n in calls]
+        return box.get("res"), box.get("err") if "res" not in box else None, acted
 
     def _finish(self, outcome, reason):
         m = self.mission
@@ -326,11 +394,63 @@ def _loop(trace, status_now):
     return best
 
 
-def _true(node, env):
+def _check(node, env):
+    """True or False, or None when the rule cannot be checked (a reading missing or of the wrong kind)."""
     try:
         return bool(evaluate(node, env))
-    except (RuleError, TypeError, KeyError, ValueError, ZeroDivisionError):
-        return False
+    except (RuleError, TypeError, KeyError, ValueError, ZeroDivisionError, AttributeError, IndexError):
+        return None
+
+
+# Names in a rule that come from learning, not from the machine: unset means "not flagged", never "sensor lost".
+LEARNED = {"anomaly", "anomalies", "drift", "drifting", "eta_h", "soonest_eta_h", "args", "True", "False", "None"}
+
+
+def _paths(node):
+    """Field paths a rule reads: `pos.x > 3 and not door` gives [["pos", "x"], ["door"]]."""
+    out = []
+
+    def visit(n):
+        if isinstance(n, ast.Attribute):
+            parts, cur = [], n
+            while isinstance(cur, ast.Attribute):
+                parts.append(cur.attr)
+                cur = cur.value
+            if isinstance(cur, ast.Name):
+                out.append([cur.id] + parts[::-1])
+                return
+            visit(cur)
+            return
+        if isinstance(n, ast.Name):
+            out.append([n.id])
+            return
+        for c in ast.iter_child_nodes(n):
+            visit(c)
+
+    visit(node)
+    return out
+
+
+def _fail_closed(node, env):
+    """True when a rule could not be checked because a machine reading is missing or null."""
+    status = env.get("status") if isinstance(env, dict) else None
+    if not isinstance(status, dict):
+        return True
+    for p in _paths(node):
+        if p[0] in LEARNED:
+            continue
+        if p[0] == "status":
+            p = p[1:]
+        cur = status
+        for k in p:
+            if not isinstance(cur, dict) or cur.get(k) is None:
+                return True
+            cur = cur[k]
+    return False
+
+
+def _true(node, env):
+    return bool(_check(node, env))
 
 
 def _public(m):

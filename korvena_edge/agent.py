@@ -14,6 +14,7 @@ import re
 import threading
 import time
 import urllib.error
+import sys
 import urllib.request
 from collections import Counter, deque
 
@@ -21,8 +22,20 @@ from .adapters import DeviceCallError
 from .device import Blocked, Invalid
 
 MAX_STEPS = 6
+MAX_CALLS_PER_TURN = 8  # tool calls run from one model reply; a runaway reply is cut off, not run
+MAX_CALLS_PER_REQUEST = 16  # and from one request in all
+MAX_REPLY_BYTES = 4 << 20  # a model server that streams without end is refused, not read into memory
+LOG_ROTATE_BYTES = 5 << 20  # calls.jsonl moves to calls.jsonl.1 past this, so a full disk is not the log's doing
+ESTOP_LOCK_WAIT_S = 1.0  # an emergency stop waits this long for a call in progress, then goes anyway
 STATE_MAX_CHARS = 4000  # bigger status snapshots are left off field events
 EVENT_OUTCOMES = ("blocked", "invalid", "device_error", "rejected")  # reported to the fleet with emergency and pause
+
+
+def _read_json(r):
+    raw = r.read(MAX_REPLY_BYTES + 1)
+    if len(raw) > MAX_REPLY_BYTES:
+        raise ValueError(f"the model server sent more than {MAX_REPLY_BYTES >> 20} MB; reply refused")
+    return json.loads(raw)
 
 
 def _keep_alive():
@@ -66,7 +79,7 @@ class Ollama:
             body["tools"] = tools
         req = urllib.request.Request(f"{self.url}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=600) as r:
-            return json.load(r)
+            return _read_json(r)
 
 
     def warm(self, system, tools):
@@ -123,8 +136,8 @@ class OpenAICompat:
                 try:
                     args = json.loads(args or "{}")
                 except ValueError:
-                    args = {}
-            calls.append({"id": tc.get("id"), "function": {"name": fn.get("name"), "arguments": args if isinstance(args, dict) else {}}})
+                    args = {"_raw": args}  # checked as invalid: a call is never run with defaults it did not ask for
+            calls.append({"id": tc.get("id"), "function": {"name": fn.get("name"), "arguments": args if isinstance(args, dict) else {"_raw": args}}})
         out = {"content": msg.get("content") or ""}
         if calls:
             out["tool_calls"] = calls
@@ -136,7 +149,7 @@ class OpenAICompat:
             headers["Authorization"] = f"Bearer {self.key}"
         req = urllib.request.Request(f"{self.url}/chat/completions", json.dumps(body).encode(), headers)
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.load(r)
+            return _read_json(r)
 
     def chat(self, messages, tools):
         body = {"model": self.model, "messages": self.to_openai(messages), "temperature": 0, "stream": False}
@@ -351,8 +364,18 @@ class Runtime:
                     pass
         self.recent.append(e)
         if self.log_path:
-            with open(self.log_path, "a") as f:
-                f.write(json.dumps(e, default=str) + "\n")
+            try:
+                if os.path.getsize(self.log_path) > LOG_ROTATE_BYTES:
+                    os.replace(self.log_path, self.log_path + ".1")
+            except OSError:
+                pass
+            try:
+                with open(self.log_path, "a") as f:
+                    f.write(json.dumps(e, default=str) + "\n")
+            except OSError as err:  # a full disk or a read-only card must never stop a call or a stop
+                if not getattr(self, "_log_failed", False):
+                    self._log_failed = True
+                    print(f"korvena-edge: cannot write the log {self.log_path}: {err}", file=sys.stderr)
 
     # ---- device calls ----
     def status(self):
@@ -485,19 +508,42 @@ class Runtime:
         fn = self.device.emergency_function
         if not fn:
             return {"ok": False, "message": "this device has no emergency function"}
-        with self.lock:
-            self._estop_gen += 1
+        # Flags first, with no lock: whatever is running (a goal step, a chat reply, a sequence) sees
+        # the stop and runs nothing more, even if a call in progress holds the lock.
+        self._estop_gen += 1
+        if self.supervisor:  # a stopped machine stays stopped: a person turns autonomy back on
+            self.supervisor.enabled = False
+        got = self.lock.acquire(timeout=ESTOP_LOCK_WAIT_S)
+        try:
             self.pending.clear()
-            if self.supervisor:  # a stopped machine stays stopped: a person turns autonomy back on
-                self.supervisor.enabled = False
-                self.supervisor.halt(f"emergency stop ({source})")
+            result, err = None, None
+            for attempt in range(2):  # one retry: a link that dropped a frame gets a second chance
+                try:
+                    result, err = self.adapter.call(fn, {}), None
+                    break
+                except DeviceCallError as e:
+                    err = e
+                except Exception as e:  # noqa: BLE001  an adapter bug must not hide a failed stop
+                    err = DeviceCallError(f"{type(e).__name__}: {e}")
+                if attempt == 0:
+                    time.sleep(0.2)
+            note = "" if got else " (sent while another call was still running)"
             try:
-                result = self.adapter.call(fn, {})
-            except DeviceCallError as e:
-                self._log(source=source, name=fn, args={}, outcome="device_error", message=str(e), kind="emergency")
-                return {"ok": False, "message": f"Emergency stop FAILED: {e}. Use the physical stop."}
-            self._log(source=source, name=fn, args={}, outcome="ok", result=result, kind="emergency")
-            return {"ok": True, "message": f"Emergency stop sent ({fn})."}
+                if self.supervisor:
+                    self.supervisor.halt(f"emergency stop ({source})")
+                if err is not None:
+                    self._log(source=source, name=fn, args={}, outcome="device_error", message=str(err) + note, kind="emergency")
+                else:
+                    self._log(source=source, name=fn, args={}, outcome="ok", result=result, kind="emergency",
+                              **({"message": note.strip(" ()")} if note else {}))
+            except Exception:  # noqa: BLE001  the stop was sent (or failed); reporting it must not raise
+                pass
+            if err is not None:
+                return {"ok": False, "message": f"Emergency stop FAILED: {err}. Use the physical stop."}
+            return {"ok": True, "message": f"Emergency stop sent ({fn}){note}."}
+        finally:
+            if got:
+                self.lock.release()
 
     # ---- conversation ----
     def _command_for(self, text):
@@ -590,21 +636,39 @@ class Runtime:
         calls, steps, reply = [], [], ""
         names = set(self.device.functions)
         tools = self.device.tools()
+        gen = self._estop_gen
         for _ in range(MAX_STEPS):
+            if self._estop_gen != gen:
+                reply = "An emergency stop happened while I was working on this, so I did nothing more."
+                break
             ts = time.time()
             res = self.llm.chat(msgs, tools)
+            res = res if isinstance(res, dict) else {}
+            if self._estop_gen != gen:  # stopped while the model was thinking: its plan is for a machine that is gone
+                reply = "An emergency stop happened while I was working on this, so I did nothing more."
+                break
             m = res.get("message", {})
+            if not isinstance(m, dict):
+                m = {}
             steps.append({"wall_s": round(time.time() - ts, 3), "prompt_tokens": res.get("prompt_eval_count", 0),
                           "gen_tokens": res.get("eval_count", 0)})
             reply = m.get("content") or ""
+            if not isinstance(reply, str):
+                reply = str(reply)
             tcs = m.get("tool_calls") or text_calls(reply, names)
+            if not isinstance(tcs, list):
+                tcs = []
             msgs.append({"role": "assistant", "content": reply, **({"tool_calls": m["tool_calls"]} if m.get("tool_calls") else {})})
             if not tcs:
                 break
             reply = ""
-            for tc in tcs:
-                fn = tc.get("function", {})
-                name, args = fn.get("name", ""), fn.get("arguments") or {}
+            for tc in tcs[:MAX_CALLS_PER_TURN]:
+                if self._estop_gen != gen or len(calls) >= MAX_CALLS_PER_REQUEST:
+                    break
+                fn = tc.get("function") if isinstance(tc, dict) else None
+                if not isinstance(fn, dict):
+                    fn = {"name": "", "arguments": {}}
+                name, args = str(fn.get("name") or ""), fn.get("arguments") or {}
                 if isinstance(args, str):
                     try:
                         args = json.loads(args)
@@ -613,6 +677,9 @@ class Runtime:
                 out, outcome = self.execute(name, args)
                 calls.append({"name": name, "args": args, "outcome": outcome})
                 msgs.append({"role": "tool", "tool_name": name, "content": out})
+            if len(calls) >= MAX_CALLS_PER_REQUEST:
+                reply = f"I stopped after {len(calls)} actions for one request. Ask again to do more."
+                break
         if not calls and not fresh and self.history and self._command_for(text):
             # A plain command answered without a call: small models copy an earlier reply ("I cannot, the tank
             # is low", or "done" for something not done). Ask once more without the history; the safety layer

@@ -458,11 +458,11 @@ class SafetyCoreAdapter:
         with self.lock:
             if self.io is None:
                 raise DeviceCallError("no safety controller found yet")
-            t0 = time.time()
+            t0 = time.monotonic()
             try:
                 self.io.open()
                 self.io.write((line + "\n").encode())
-                got = self.io.readline(time.time() + (timeout or self.timeout))
+                got = self.io.readline(time.monotonic() + (timeout or self.timeout))
             except DeviceCallError:
                 self.io.close()
                 raise
@@ -472,13 +472,13 @@ class SafetyCoreAdapter:
             if got is None:
                 self.io.close()
                 raise DeviceCallError("the safety controller did not answer")
-            self.state["rtt_ms"] = round((time.time() - t0) * 1000, 1)
+            self.state["rtt_ms"] = round((time.monotonic() - t0) * 1000, 1)
             return (got.decode("utf-8", "replace") if isinstance(got, bytes) else got).strip()
 
     def _hello(self, io):
         """The hash a controller on this connection reports, waiting for a board that restarts on open."""
         self.io = io
-        deadline = time.time() + self.boot_s
+        deadline = time.monotonic() + self.boot_s
         while True:
             try:
                 r = self._ask("V", timeout=0.6)
@@ -486,13 +486,13 @@ class SafetyCoreAdapter:
                     return r.split(" ")[1]
             except DeviceCallError:
                 pass
-            if time.time() > deadline:
+            if time.monotonic() > deadline:
                 return None
 
     def _verify(self):
         with self.verify_lock:
             if not self.checked:
-                self.last_scan = time.time()
+                self.last_scan = time.monotonic()
                 self._find()
 
     def _find(self):
@@ -522,7 +522,7 @@ class SafetyCoreAdapter:
 
     def _beat(self):
         while not self._stop.wait(self.beat_s):
-            if not self.checked and time.time() - self.last_scan < 5:
+            if not self.checked and time.monotonic() - self.last_scan < 5:
                 continue  # looking for the controller is slow: at most every 5 s
             try:
                 self._verify()

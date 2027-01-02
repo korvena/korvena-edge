@@ -268,7 +268,7 @@ class MavlinkAdapter(_NoReset):
             return False
 
     def _handle(self, name, sysid, compid, vals):
-        now = time.time()
+        now = time.monotonic()
         with self.cond:
             if name == "HEARTBEAT":
                 if vals["autopilot"] == 8 or vals["type"] == 6:  # another ground station, not the drone
@@ -291,12 +291,12 @@ class MavlinkAdapter(_NoReset):
     def _keep_streams(self):
         """Ask for the messages the status needs, again every 10 s while any is missing (a rebooted autopilot)."""
         with self.cond:
-            if self.vehicle is None or time.time() - self._asked < 10:
+            if self.vehicle is None or time.monotonic() - self._asked < 10:
                 return
-            missing = [n for n in STREAMS if n not in self.msgs or time.time() - self.msgs[n][0] > self.stale_s]
+            missing = [n for n in STREAMS if n not in self.msgs or time.monotonic() - self.msgs[n][0] > self.stale_s]
             if self._asked and not missing:
                 return
-            self._asked = time.time()
+            self._asked = time.monotonic()
             tgt = self.vehicle
         for n, hz in STREAMS.items():
             self._send("COMMAND_LONG", command=CMD_INTERVAL, param1=MSGS[n][0], param2=1e6 / hz,
@@ -321,7 +321,7 @@ class MavlinkAdapter(_NoReset):
         got = self.msgs.get(name)
         if got is None:
             raise DeviceCallError(f"no {name} from the flight controller yet")
-        if time.time() - got[0] > self.stale_s:
+        if time.monotonic() - got[0] > self.stale_s:
             raise DeviceCallError(f"lost the link to the flight controller: no {name} for over {self.stale_s:g} s")
         return got[1]
 
@@ -330,7 +330,7 @@ class MavlinkAdapter(_NoReset):
         with self.cond:
             self.cond.wait_for(lambda: all(n in self.msgs for n in ("GLOBAL_POSITION_INT", "LOCAL_POSITION_NED", "SYS_STATUS")),
                                self.timeout)
-            now = time.time()
+            now = time.monotonic()
             hb = self._fresh("HEARTBEAT")
             if hb["autopilot"] == 12:
                 raise DeviceCallError("this is a PX4 flight controller; the Korvena MAVLink adapter is tested with ArduPilot only")
@@ -395,7 +395,7 @@ class MavlinkAdapter(_NoReset):
     def _command(self, what, command, *params, timeout=None):
         tgt = self._wait_vehicle()
         p = list(params) + [0.0] * (7 - len(params))
-        sent = time.time()
+        sent = time.monotonic()
         for attempt in range(2):
             self._send("COMMAND_LONG", command=command, target_system=tgt[0], target_component=tgt[1], confirmation=attempt,
                        **{f"param{i + 1}": float(v) for i, v in enumerate(p)})
@@ -452,20 +452,26 @@ class MavlinkAdapter(_NoReset):
             raise DeviceCallError(f"no MAVLink action for {name}; map it in adapter.functions to one of {', '.join(ACTIONS)}")
         if action == "status":
             return self.status()
+        if action == "emergency_stop":
+            # Never wait on a fresh status to stop: with the link stale, land (which is also safe on the
+            # ground) and disarm, and let the autopilot's own failsafe do the rest.
+            self.estop = True
+            try:
+                st = self.status()
+            except DeviceCallError:
+                st = None
+            if st is None or st.get("flying"):
+                self._set_mode(LAND)
+                return "emergency: landing straight down now" if st else "emergency: no fresh status, LAND sent"
+            if st.get("armed"):
+                self._command("disarm", CMD_ARM, 0)
+            return "emergency stop on: the drone is on the ground and disarmed"
         st = self.status()
         cur_alt = self.target[2] if self.target else st["altitude_m"]
         if action in ("takeoff", "set_altitude", "goto", "hold") or (action == "return_home" and not self.rtl):
             if st["x_m"] is None or st["altitude_m"] is None:
                 raise DeviceCallError(f"not sending {action.replace('_', ' ')}: the flight controller has no position estimate "
                                       "(GPS lost?); land, or let the autopilot's failsafe act")
-        if action == "emergency_stop":
-            self.estop = True
-            if st["flying"]:
-                self._set_mode(LAND)
-                return "emergency: landing straight down now"
-            if st["armed"]:
-                self._command("disarm", CMD_ARM, 0)
-            return "emergency stop on: the drone is on the ground and disarmed"
         if action == "reset_emergency_stop":
             self.estop = False
             return "emergency stop cleared"
@@ -512,7 +518,7 @@ class MavlinkAdapter(_NoReset):
     def set_param(self, name, value, timeout=5):
         """Set an autopilot parameter (used to inject faults into SITL). Not a device function."""
         tgt = self._wait_vehicle()
-        sent = time.time()
+        sent = time.monotonic()
         self._send("PARAM_SET", param_value=float(value), target_system=tgt[0], target_component=tgt[1],
                    param_id=name.encode()[:16], param_type=9)
         with self.cond:
