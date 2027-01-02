@@ -186,9 +186,9 @@ Adapters: Python handlers, HTTP, serial, Modbus TCP/RTU, MQTT, CAN, ROS 2, MAVLi
 
 [getkorvena.com](https://getkorvena.com) is the hosted side, free to start: describe a machine in plain words and get a `device.json` with a 3D simulator, fine-tune the model on your machine's manuals, host the model for small boards, get an email when a machine hits STOP, and share builds in the community gallery. Korvena Edge works fully without it.
 
-## A model tuned for machines: Iyakki 1.5B (preview)
+## A model tuned for machines: Iyakki 1.5B (preview v2)
 
-[Iyakki 1.5B](https://huggingface.co/arunrajiah/iyakki-1.5b) is Qwen2.5-1.5B-Instruct fine-tuned to operate machines through Korvena Edge: call the right function, read the status first, and stop with a reason when a fault leaves nothing safe to do. The 4-bit file is 986 MB, small enough for a Raspberry Pi 5. In our simulated tests it reached 5 of 5 goals where the base model reached none, and got 40 of 46 ordinary requests right (base: 38). Licence: Apache-2.0.
+[Iyakki 1.5B](https://huggingface.co/arunrajiah/iyakki-1.5b) is Qwen2.5-1.5B-Instruct fine-tuned to operate machines through Korvena Edge: call the right function, read the status first, and stop with a reason when a fault leaves nothing safe to do. The 4-bit file is 986 MB, small enough for a Raspberry Pi 5. In our simulated tests it reached 5 of 5 goals where the base model reached none, and got 42 of 46 ordinary requests right (base: 38). Licence: Apache-2.0.
 
 ```bash
 pip install huggingface_hub
